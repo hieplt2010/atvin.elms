@@ -1,0 +1,67 @@
+# ELMS-002A, 006A, 010A · Kiểm tra Dev UI
+
+Ngày 28/12/2026, UTC+07, Windows NT 10.0.26300 x64, PowerShell 5.1, Node 22.13.0, npm 11.4.1. Lệnh chạy từ gốc dự án sau thiết lập dưới đây.
+
+```powershell
+$env:Path="$env:APPDATA\nvm\v22.13.0;$env:Path"
+Set-Location src/web
+$env:NG_CLI_ANALYTICS='false'
+```
+
+## Khởi tạo và phát hiện phụ thuộc
+
+| Giờ bắt đầu | Lệnh | Mã thoát | Kết quả chính |
+|---|---|---|---|
+| 15:03:36 | `npm.cmd install --no-fund --fetch-retries=2` | 1 | npm lỗi nội bộ edgesOut trong Arborist khi giải phụ thuộc Vitest |
+| 15:05:04 | `npm.cmd install --no-fund --prefer-offline --legacy-peer-deps` | 0 | 574 gói cài lần đầu. 18 cảnh báo, 5 cao, 13 trung bình |
+| 15:08:04 | `npm.cmd audit --omit=dev` | 0 | found 0 vulnerabilities |
+| 15:08:05 | `npm.cmd ci --prefer-offline --no-fund` | 1 | EUSAGE, thiếu 3 mục @emnapi trong tệp khóa |
+| 15:08:12 | `npm.cmd install --package-lock-only --prefer-offline --no-fund` | 0 | Bổ sung mục khóa, dùng lại kiểm tra phụ thuộc mặc định |
+| 15:08:14 | `npm.cmd ci --prefer-offline --no-fund` | 0 | added 577 packages, 18 cảnh báo ở công cụ phát triển. Xong 15:11:02 |
+| 15:10:09 | `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.spec.json` | 2 | Kiểm tra sớm khi npm ci đang ghi, TS2307 thiếu @angular/common/http và kiểu RxJS. Kiểm tra lại sau khi cài xong bằng lint |
+| 15:11:20 | `npm.cmd run lint` | 0 | Kiểm tra TypeScript ứng dụng và ca thử |
+| 15:11:26 | `npm.cmd run build` | 0 | Initial total 297.31 kB, Estimated transfer size 78.18 kB |
+| 15:12:03 | `npm.cmd test` | 0 | Test Files 1 passed (1), Tests 4 passed (4), Duration 4.91s |
+
+Bộ kiểm thử trình duyệt yêu cầu API và giao diện chạy đồng thời theo README. PM điều phối lượt chạy tích hợp và lưu bằng chứng trong hồ sơ M1. Kết quả tại đây thuộc Dev UI, không thay thế QA, QC hay Security.
+
+## BUG-001 và kiểm tra lại sau cập nhật công cụ
+
+PM duyệt đổi cổng UI thành 45271 do xung đột cổng 4200 với ứng dụng khác. Đã đổi đồng bộ cấu hình Angular, Playwright và README. PM và Architect duyệt ghi đè phiên bản phụ thuộc gián tiếp của công cụ xây dựng để xử lý cảnh báo npm. Giữ nguyên Angular và semver 6 của Babel.
+
+| Giờ bắt đầu | Lệnh | Mã thoát | Kết quả chính |
+|---|---|---|---|
+| 15:12:57 | `npm.cmd install --prefer-offline --no-fund` | 0 | changed 17 packages, and audited 575 packages, found 0 vulnerabilities |
+| 15:13:59 | `npm.cmd ls` | 0 | Angular 21.2.28, CLI và build 21.2.34, Vitest 4.1.12, jsdom 27.4.0, Playwright 1.66.1 |
+| 15:14:19 | `npm.cmd audit` | 0 | found 0 vulnerabilities |
+| 15:14:35 | `npm.cmd audit --omit=dev` | 0 | found 0 vulnerabilities |
+| 15:14:49 | `npm.cmd run lint` | 0 | tsc --noEmit cho ứng dụng và ca thử |
+| 15:15:24 | `npm.cmd run build` | 0 | Initial total 297.31 kB, Estimated transfer size 78.18 kB |
+| 15:16:19 | `npm.cmd test` | 0 | Test Files 1 passed (1), Tests 4 passed (4), Duration 10.25s, kết thúc 15:16:52 |
+
+Cài lại độc lập từ đúng cặp tệp khóa và khai báo gói của dự án, trong thư mục tạm riêng dưới src/web để không ảnh hưởng máy chủ thử nghiệm của PM. Ngày 28/12/2026 từ 15:13:42 tới 15:16:47, mã thoát 0. Kết quả `added 574 packages, and audited 575 packages` và `found 0 vulnerabilities`.
+
+```powershell
+New-Item -ItemType Directory -Path .angular/verify -ErrorAction Stop | Out-Null
+Copy-Item package.json,package-lock.json -Destination .angular/verify
+Set-Location .angular/verify
+Get-Date -Format o
+npm.cmd ci --prefer-offline --no-fund
+$e=$LASTEXITCODE
+Get-Date -Format o
+exit $e
+```
+
+## ELMS-010B.1 · AC-010B-01 và TC-010B-01
+
+Ngày 28/12/2026, UTC+07, cùng môi trường Windows PowerShell và thư mục src/web nêu trên.
+
+| Giờ | Lệnh | Mã thoát | Kết quả |
+|---|---|---|---|
+| 15:26:53 | `npm.cmd run lint` | 0 | Kiểm tra kiểu mã ứng dụng và ca thử |
+| 15:26:57 | `npm.cmd run build` | 0 | Initial total 303.20 kB, Estimated transfer size 79.44 kB |
+| 15:27:03 | `npm.cmd test` | 0 | Test Files 2 passed (2), Tests 7 passed (7), Duration 2.44s |
+| 15:27:27 | `.\node_modules\.bin\tsc.cmd --noEmit --strict --skipLibCheck --target es2022 --module preserve e2e/password.spec.ts` | 0 | Không có lỗi kiểu |
+| 15:27:28 | `.\node_modules\.bin\playwright.cmd test --list` | 0 | Total: 17 tests in 3 files |
+
+Ba ca mới trong bộ thử đơn vị kiểm tra thiếu trường, trùng mật khẩu cũ, xác nhận lệch, giữ khoảng trắng, chống gửi lặp, xóa dữ liệu, báo chính sách, hạn chế thử và lỗi mạng. Lệnh liệt kê Playwright chưa chạy trình duyệt. PM điều phối lượt tích hợp thật với API, bằng chứng riêng trong [hồ sơ M1](../../project-control/M1.md).

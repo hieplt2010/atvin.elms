@@ -1,0 +1,43 @@
+<main class="entry">
+  <section class="cover" aria-label="Hệ thống quản lý vòng đời thang máy">
+    <div class="brand"><img src="mark.svg" alt="" width="42" height="42">ELMS</div>
+    <div class="caption">
+      <p class="eyebrow">Hệ thống quản lý</p>
+      <h1>Vòng đời<br>thang máy</h1>
+    </div>
+    <img class="tower" src="lift.svg" alt="">
+  </section>
+  <section class="sign">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <p class="eyebrow">Cổng nội bộ</p>
+      <h2>Đăng nhập</h2>
+      <p class="lead">Dùng tài khoản được cấp để truy cập ELMS.</p>
+      @if(session.expired()) {<p role="alert">Phiên đã hết hạn. Vui lòng đăng nhập lại.</p>}
+      @if(session.notice()) {<p class="notice" role="status">{{session.notice()}}</p>}
+      <label for="account">Tên đăng nhập</label>
+      <input id="account" formControlName="userName" autocomplete="username" autocapitalize="none" spellcheck="false"
+        placeholder="Nhập tên đăng nhập" required aria-describedby="user-error">
+      <div class="warning" id="user-error" aria-live="polite">
+        @if(form.controls.userName.touched && form.controls.userName.invalid) {Vui lòng nhập tên đăng nhập.}
+      </div>
+      <label for="password">Mật khẩu</label>
+      <div class="password">
+        <input id="password" formControlName="password" autocomplete="current-password" placeholder="Nhập mật khẩu"
+          [type]="visible() ? 'text' : 'password'" required aria-describedby="password-error">
+        <button class="eye" type="button" [attr.aria-label]="visible() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'" (click)="visible.set(!visible())">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/>
+            @if(visible()) {<path d="M3 3L21 21"/>}
+          </svg>
+        </button>
+      </div>
+      <div class="warning" id="password-error" aria-live="polite">
+        @if(form.controls.password.touched && form.controls.password.invalid) {Vui lòng nhập mật khẩu.}
+      </div>
+      @if(problem()) {<p role="alert">{{problem()}}</p>}
+      <button class="primary submit" [disabled]="busy()">{{busy() ? 'Đang xác thực…' : 'Đăng nhập'}}
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </button>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,4 @@
+﻿<Solution>
+  <Project Path="ELMS.Api/ELMS.Api.csproj" />
+  <Project Path="ELMS.Tests/ELMS.Tests.csproj" />
+</Solution>

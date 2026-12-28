@@ -1,0 +1,58 @@
+﻿# Máy chủ ELMS · ELMS-002A, 006A, 010A, 010B.1
+
+Phạm vi theo [yêu cầu](../../docs/21_M1_REQUIREMENTS.md) và [thiết kế](../../docs/22_M1_DESIGN.md). Xem [nhật ký Dev](EVIDENCE.md). Đợt này cung cấp đăng nhập, đăng xuất, đổi mật khẩu cá nhân, hồ sơ hiện tại và đọc chi nhánh. Chưa có giao diện hoặc API quản trị người dùng.
+
+## Chuẩn bị
+
+Chạy trong thư mục `src/server` với SDK .NET 10.0.401. Dừng phiên chạy cùng cấu hình Debug hoặc Release trước khi build lại trên Windows để tránh khóa tệp DLL.
+
+```powershell
+dotnet tool restore
+dotnet restore ELMS.slnx --locked-mode
+dotnet build ELMS.slnx -c Release --no-restore -m:1
+dotnet test ELMS.slnx -c Release --no-build --logger "console;verbosity=minimal"
+dotnet package list --project ELMS.slnx --vulnerable --include-transitive --no-restore
+```
+
+Bộ thử tự tạo thư mục tạm riêng, khóa và mật khẩu ngẫu nhiên cho từng ca. Các ca tích hợp dùng WebApplicationFactory, SQLite trên đĩa và migration thật. Chỉ thư mục tạm của ca kiểm thử được dọn khi kết thúc.
+
+## Chạy riêng API
+
+Với bản demo đầy đủ, dùng quy trình ở thư mục gốc. Khi chạy riêng, cấp các biến môi trường cho tiến trình từ kho bí mật hoặc phiên thử cục bộ. Không ghi giá trị bí mật vào lịch sử lệnh, mã hoặc tài liệu.
+
+| Biến | Ý nghĩa |
+|---|---|
+| ASPNETCORE_ENVIRONMENT | Development khi dùng HTTP trên loopback. Demo và Production cần HTTPS. |
+| ELMS_DB_PATH | Đường dẫn tệp SQLite trên đĩa bền vững cục bộ, thư mục cha đã tồn tại, tách riêng từng môi trường. |
+| ELMS_JWT_KEY | Base64 của ít nhất 32 byte ngẫu nhiên. Giữ cùng khóa để kiểm tra phiên sau khi khởi động lại. |
+| ELMS_SEED_DEMO | Giá trị true chỉ có hiệu lực trong Development và Demo. Không dùng DB thử trong Production. |
+| ELMS_DEMO_PASSWORD | Bắt buộc khi khởi tạo dữ liệu thử. Dùng mật khẩu ngẫu nhiên dài, gồm chữ hoa, chữ thường, số và ký tự đặc biệt. |
+
+```powershell
+dotnet run --project ELMS.Api -c Release --no-build --no-launch-profile --urls http://127.0.0.1:5080
+```
+
+Kiểm tra đặc tả ở `/openapi/v1.json` trong Development. Đường dẫn API bắt đầu bằng `/api/v1`. Chỉ thử bằng tài khoản theo [ma trận thử](../../docs/22_M1_DESIGN.md). Mỗi lần đăng nhập tạo phiên riêng có hạn 15 phút. Mỗi nguồn được 30 lượt đăng nhập/phút, không xếp hàng. Sau 5 lần sai liên tiếp, tài khoản bị khóa 5 phút. Proxy phát triển dùng chung địa chỉ nguồn nên phân bổ lượt thử phù hợp. Chỉ ghi mã đối chiếu và kết quả, không sao chép Bearer token.
+
+## Dữ liệu và hoàn tác
+
+API tự áp migration lúc khởi động rồi bật WAL. Mỗi kết nối bật khóa ngoại, thời gian chờ 5 giây. Chỉ một API ghi cùng một tệp. Dữ liệu thử bổ sung theo mã, tên đăng nhập và vai trò còn thiếu, không đặt lại mật khẩu hay quyền trên tài khoản đã có. Khi cần thử lại từ đầu, chọn đường dẫn DB mới.
+
+Trước thay đổi, sao lưu nhất quán bằng SQLite backup và xác minh trên bản sao. Khi lỗi, dừng tiến trình ghi, giữ nguyên dữ liệu và nhật ký, khôi phục bản sao sang đường dẫn mới, đối soát rồi chạy phiên bản ứng dụng tương thích. Không hạ migration trên dữ liệu thật. Đợt đầu chỉ kiểm tra DB trống và khởi động lại, chưa có phiên bản phát hành trước để thử nâng cấp.
+
+## Tổ chức mã
+
+- `ELMS.Api/Program.cs` lắp ghép dịch vụ, giới hạn đăng nhập, xác thực, xác định lỗi và ánh xạ HTTP.
+- `Domain` định nghĩa chi nhánh, phiên, nhật ký và quy tắc hợp quyền.
+- `Application` chứa DTO, hợp đồng lưu trữ, kiểm tra tham số và xử lý đọc có giới hạn phạm vi.
+- `Infrastructure` triển khai Identity, JWT, EF Core, khởi tạo dữ liệu thử, nhật ký và migration. Mật khẩu do Identity quản lý. Mã hóa ký tự khi tìm kiếm dùng hàm lower Unicode của .NET trên kết nối SQLite.
+- `ELMS.Tests` gồm các kiểm thử đơn vị và tích hợp. Log mỗi yêu cầu bị từ chối chỉ lưu định danh tài nguyên hợp lệ nếu có, tránh ghi chuỗi tùy ý từ URL.
+
+## Đổi mật khẩu của chính mình
+
+[AC-010B-01](../../docs/23_IAM_ADMIN_REQUIREMENTS.md) và [TC-010B-01](../../docs/24_IAM_ADMIN_DESIGN.md) áp dụng cho mọi phiên hợp lệ, kể cả người không có quyền đọc chi nhánh. Gửi POST `/api/v1/auth/change-password` với ba trường chuỗi `currentPassword`, `newPassword`, `confirmPassword`. Không gửi mã người dùng hoặc trường khác. Mỗi trường tối đa 1.024 đơn vị UTF-16 theo giới hạn đăng nhập. Giữ nguyên khoảng trắng. Mật khẩu mới khác mật khẩu hiện tại và khớp xác nhận. Identity yêu cầu tối thiểu 6 ký tự gồm chữ thường, chữ hoa, số và ký tự đặc biệt. Khuyến nghị mật khẩu thử ngẫu nhiên ít nhất 12 ký tự.
+
+- Tối đa 5 lượt trong cửa sổ 5 phút theo tài khoản, tính chung các phiên trong tiến trình. Không thay đổi giới hạn riêng của đăng nhập.
+- 204 xác nhận đổi mật khẩu và thu hồi mọi phiên của tài khoản. Đăng nhập lại bằng mật khẩu mới. Nếu mất kết nối, kiểm tra bằng đăng nhập lại, không tự động gửi lại lệnh.
+- Lỗi 400 do dữ liệu, 401 do phiên, 409 do xung đột, 429 do vượt giới hạn. Problem Details có code, traceId và giải thích quy tắc khi cần. Tra cứu sự kiện auth.password.changed hoặc auth.password.denied theo traceId.
+- Không thêm migration, phụ thuộc hay tài khoản mẫu. Nếu cần hoàn tác phần mềm, dừng phiên bản mới và giữ nguyên dữ liệu mật khẩu, dấu bảo mật và các phiên đã thu hồi. Không khôi phục mật khẩu cũ từ bản sao.

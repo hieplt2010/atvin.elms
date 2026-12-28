@@ -1,0 +1,153 @@
+# 07. API SPECIFICATION
+
+## 1. Quy ước
+- Base path: `/api/v1`.
+- JSON camelCase.
+- UTC ISO-8601.
+- REST resource naming.
+- Pagination: `page`, `pageSize`, `sort`, `search`.
+- Response lỗi theo Problem Details (RFC 9457).
+- Idempotency key cho thao tác tạo từ PWA/offline.
+- OpenAPI/Swagger bật ở Development; Production theo chính sách.
+
+## 2. Endpoint catalogue
+### Auth / profile
+- `POST /auth/login`
+- `POST /auth/refresh` (nếu dùng refresh token)
+- `POST /auth/logout`
+- `GET /users/me`
+
+### Organization
+- `GET/POST /branches`
+- `GET/POST /employees`
+- `GET /roles`, `POST /users/{id}/roles`
+
+### Customers / Sites
+- `GET/POST /customers`
+- `GET/PUT /customers/{id}`
+- `GET/POST /customers/{id}/contacts`
+- `GET/POST /sites`
+- `GET/PUT /sites/{id}`
+- `GET /sites/{id}/assets`
+
+### Assets
+- `GET/POST /product-models`
+- `GET/POST /assets`
+- `GET/PUT /assets/{id}`
+- `GET /assets/{id}/history`
+- `POST /assets/{id}/qr/rotate`
+- `POST /assets/qr/resolve`
+
+### Sales / Contract
+- `GET/POST /leads`
+- `GET/POST /opportunities`
+- `GET/POST /quotations`
+- `GET/POST /contracts`
+- `POST /contracts/{id}/activate`
+- `GET /contracts/{id}/coverage`
+
+### Project / Installation
+- `GET/POST /projects`
+- `POST /projects/{id}/installation-orders`
+- `POST /installation-orders/{id}/inspections`
+- `POST /installation-orders/{id}/handover`
+
+### Warranty
+- `GET/POST /warranty-registrations`
+- `GET/POST /warranty-claims`
+- `POST /warranty-claims/{id}/approve`
+- `POST /warranty-claims/{id}/resolve`
+
+### Service
+- `GET/POST /maintenance-plans`
+- `POST /maintenance-plans/{id}/generate`
+- `GET/POST /service-orders`
+- `POST /service-orders/{id}/triage`
+- `POST /service-orders/{id}/assignments`
+- `POST /service-orders/{id}/accept`
+- `POST /service-orders/{id}/start`
+- `POST /service-orders/{id}/complete`
+- `POST /service-orders/{id}/review`
+- `POST /service-orders/{id}/close`
+- `POST /service-orders/{id}/cancel`
+- `POST /service-orders/{id}/executions`
+
+### Technician / sync
+- `GET /technician/my-work`
+- `GET /technician/bootstrap`
+- `POST /technician/check-in`
+- `POST /technician/check-out`
+- `POST /sync/batches`
+- `GET /sync/batches/{id}`
+
+### Customer portal
+- `GET /portal/assets`
+- `GET /portal/assets/{id}/service-history`
+- `GET /portal/service-orders`
+- `POST /portal/service-requests`
+- `POST /portal/service-orders/{id}/confirm`
+
+
+### CRM, quotation and contract lifecycle
+- `GET/POST /leads`, `PUT /leads/{id}`, `POST /leads/{id}/assign`, `POST /leads/{id}/activities`, `POST /leads/{id}/qualify`
+- `GET/POST /opportunities`, `POST /opportunities/{id}/transition`, `POST /opportunities/{id}/close`
+- `GET/POST /surveys`, `POST /surveys/{id}/complete`
+- `GET/POST /quotations`, `POST /quotations/{id}/versions`, `POST /quotations/{id}/submit`, `POST /quotations/{id}/approve`, `POST /quotations/{id}/reject`, `POST /quotations/{id}/send`, `POST /quotations/{id}/accept`
+- `POST /contracts/{id}/submit`, `/approve`, `/sign`, `/suspend`, `/renew`, `/terminate`; `GET/POST /contracts/{id}/amendments`
+
+### Project and installation
+- `GET/POST /projects/{id}/tasks`, `/milestones`, `/risks`, `/issues`
+- `POST /projects/{id}/baseline`, `POST /installation-orders/{id}/checklists`, `POST /installation-orders/{id}/punch-list`, `POST /installation-orders/{id}/inspect`, `POST /installation-orders/{id}/handover`
+
+### Warranty, SLA and dispatch
+- `GET/POST /warranty-policies`, `POST /warranty-claims/{id}/triage`, `POST /warranty-claims/{id}/reject`
+- `GET/POST /repair-requests`, `POST /repair-requests/{id}/triage`, `POST /repair-requests/{id}/convert-to-order`
+- `GET /dispatch/board`, `POST /service-orders/{id}/reassign`, `/pause`, `/resume`, `/reopen`, `/escalate`
+- `GET/POST /sla-policies`
+
+### Warehouse and costs
+- `GET/POST /items`, `/warehouses`, `/warehouse-locations`
+- `POST /stock/receipts`, `/issues`, `/transfers`, `/counts`, `/adjustments`
+- `GET /stock/balances`, `/stock/ledger`, `/stock/low-stock`
+- `POST /stock/reservations`, `POST /stock/reservations/{id}/release`
+- `POST /service-orders/{id}/materials/issue`, `/materials/return`, `/materials/consume`
+- `GET/POST /service-orders/{id}/costs`, `POST /costs/{id}/submit`, `/approve`, `/reject`
+
+### Technician, portal and reports
+- `GET /technicians/{id}/availability`, `POST /technician/tasks/{id}/materials`, `/expenses`, `/customer-confirmation`
+- `GET/POST /portal/accounts`, `/portal/grants`; `GET /portal/contracts`, `/portal/maintenance-calendar`
+- `GET /reports/sales`, `/projects`, `/assets`, `/warranty`, `/maintenance`, `/service-sla`, `/inventory`, `/costs`, `/technicians`
+- `POST /imports/preview`, `POST /imports/commit`, `GET /imports/{id}/errors`
+- `GET /notifications`, `POST /notifications/{id}/read`, `GET /notification-outbox`
+
+## 3. List response
+```json
+{
+  "items": [],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 0,
+  "totalPages": 0
+}
+```
+
+## 4. Error contract
+```json
+{
+  "type": "https://example.com/problems/business-rule",
+  "title": "Business rule violation",
+  "status": 409,
+  "detail": "Service order cannot be closed because required checklist items are missing.",
+  "traceId": "..."
+}
+```
+
+## 5. API implementation requirements
+- Validate DTOs server-side.
+- Authorization + data scope at application/service boundary.
+- Avoid over-posting; request DTO allow-list only.
+- Use explicit commands for state transitions.
+- Never expose EF entities.
+- Avoid N+1 queries; use projection.
+- Enforce maximum upload size/type and store outside web root.
+- Add integration tests for critical endpoints.

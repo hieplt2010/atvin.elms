@@ -1,0 +1,33 @@
+# Project-scoped Codex configuration. Codex loads this only for a trusted project.
+# Root conversation agent acts as PM Orchestrator. Custom roles are spawned by name.
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 8
+
+[agents.ba]
+description = "Business analyst: requirements, workflows, business rules and acceptance criteria."
+config_file = "./agents/ba.toml"
+
+[agents.architect]
+description = "Solution architect: architecture, domain model, database, API and ADRs."
+config_file = "./agents/architect.toml"
+
+[agents.dev]
+description = "Developer: implement approved ELMS work items and provide technical evidence."
+config_file = "./agents/dev.toml"
+
+[agents.qa]
+description = "Independent QA: execute tests, verify acceptance criteria and report defects."
+config_file = "./agents/qa.toml"
+
+[agents.qc]
+description = "Independent QC: audit traceability, standards, documents and evidence."
+config_file = "./agents/qc.toml"
+
+[agents.security]
+description = "Security reviewer: assess application and data security risks independently."
+config_file = "./agents/security.toml"
+
+[agents.devops]
+description = "DevOps: build, packaging, release readiness, backup, restore and rollback."
+config_file = "./agents/devops.toml"

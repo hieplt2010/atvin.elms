@@ -1,0 +1,45 @@
+<p class="eyebrow">Tổ chức</p>
+<h1>Chi nhánh</h1>
+<section class="tile">
+  <form [formGroup]="form" (ngSubmit)="search()" class="filters">
+    <label>Tìm kiếm<input type="search" formControlName="search" placeholder="Tên hoặc mã chi nhánh"></label>
+    <label>Mã chính xác<input formControlName="code" placeholder="Nhập mã"></label>
+    <label>Sắp xếp
+      <select formControlName="sort">
+        <option value="code">Mã tăng dần</option><option value="-code">Mã giảm dần</option>
+        <option value="name">Tên A – Z</option><option value="-name">Tên Z – A</option>
+      </select>
+    </label>
+    <label>Số dòng
+      <select formControlName="pageSize">
+        @for(size of [1, 10, 20, 50]; track size) {<option [ngValue]="size">{{size}}</option>}
+      </select>
+    </label>
+    <button class="primary">Tìm</button>
+    <button type="button" (click)="clear()">Đặt lại</button>
+  </form>
+  <div aria-live="polite">
+    @if(result().value; as data) {
+      @if(data.items.length) {
+        <table aria-label="Danh sách chi nhánh">
+          <thead><tr><th>Mã</th><th>Tên chi nhánh</th></tr></thead>
+          <tbody>
+            @for (item of data.items; track item.id) {
+              <tr><td><span class="tag">{{item.code}}</span></td>
+                  <td><a [routerLink]="['/branches', item.id]">{{item.name}} <span aria-hidden="true">→</span></a></td></tr>
+            }
+          </tbody>
+        </table>
+        <nav aria-label="Phân trang">
+          <span>{{data.totalCount}} chi nhánh</span>
+          <button [disabled]="data.page <= 1" (click)="page(data.page - 1)">Trước</button>
+          <span>{{data.page}} / {{data.totalPages}}</span>
+          <button [disabled]="data.page >= data.totalPages" (click)="page(data.page + 1)">Sau</button>
+        </nav>
+      } @else { <p class="empty">Không có chi nhánh phù hợp.</p> }
+    } @else if(result().error) {
+      <div class="empty"><p role="alert">{{result().error}}</p>
+      @if(result().retry){<button (click)="retry()">Thử lại</button>}</div>
+    } @else { <p class="empty">Đang tải chi nhánh…</p> }
+  </div>
+</section>

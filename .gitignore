@@ -1,0 +1,13 @@
+# Tệp cục bộ, dữ liệu thử và cấu hình riêng của máy
+.vs/
+*.user
+*.suo
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.log
+artifacts/
+TestResults/
