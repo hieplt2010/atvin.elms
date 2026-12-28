@@ -93,3 +93,5 @@ ELMS-010B.1 · PM → PM ở agent tiếp nhận · **READY** · [bản bàn gia
 - Tệp cập nhật: STATUS, BACKLOG, DECISION_LOG, ISSUES, AGENT_CHECKLIST, HANDOFF_LOG. Tệp mới: HANDOFF, TEST_REPORT, evidence/handoff/SOURCE_SHA256.txt. Không sửa mã nguồn.
 - Phiên này không gọi agent chuyên môn, nên không có kết luận QA, QC hoặc Security mới.
 - Yêu cầu bên nhận: kiểm tra độc lập 010B.1 trước khi mở việc khác.
+
+**Bổ sung sau bàn giao.** Theo yêu cầu của chủ dự án, đã khởi tạo Git và đẩy 141 tệp lên [GitHub](https://github.com/hieplt2010/atvin.elms), nhánh main, commit a79afb8. Không đưa lên DB, bin, obj, node_modules, dist và test-results. Rà mẫu bí mật phổ biến trước khi commit, không phát hiện. Không thay đổi gate.

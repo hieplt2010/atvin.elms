@@ -10,7 +10,7 @@
 ## 1. Bắt đầu từ đây
 
 1. Đọc [AGENTS.md](../AGENTS.md), [STATUS.md](STATUS.md), tệp này, rồi [M1.md](M1.md) từ mục ELMS-010B.1.
-2. Đối chiếu mã nguồn với [danh sách SHA-256](../evidence/handoff/SOURCE_SHA256.txt) bằng lệnh ở mục 6. Nếu lệch, tìm nguyên nhân trước khi sửa.
+2. Chạy `git status` và `git log`. Có thể đối chiếu thêm mã nguồn với [danh sách SHA-256](../evidence/handoff/SOURCE_SHA256.txt) bằng lệnh ở mục 6. Nếu lệch, tìm nguyên nhân trước khi sửa.
 3. Cho QA, QC và Security kiểm tra độc lập 010B.1. Đây là bước kế tiếp đã đủ điều kiện.
 4. Chưa mở 010B.2, 010C, 010D hoặc 120A trước khi 010B.1 có kết quả G5–G7.
 
@@ -49,12 +49,12 @@ Không có migration hoặc thư viện mới. Yêu cầu tại [tài liệu 23]
 
 Không có ca kiểm thử nào thất bại ở lượt chạy lại, và không có mã BUG nào đang mở. Các vấn đề còn mở nằm tại [ISSUES.md](ISSUES.md), nổi bật:
 
-- **ISSUE-010** · Dự án không có Git, nên không có status, diff, lịch sử hoặc cách hoàn tác. Chỉ biết trạng thái hiện tại và giờ sửa tệp.
+- **ISSUE-010** · Đã xử lý. Git có commit nền a79afb8 trên main tại [GitHub](https://github.com/hieplt2010/atvin.elms). Không có lịch sử trước mốc này.
 - **ISSUE-009** · Đã sửa mã, chờ Security kiểm tra lại.
 - **ISSUE-011** · Hồ sơ trạng thái từng chậm hơn M1.md. Đã đồng bộ STATUS, BACKLOG và các dòng 010B.1. Biểu đồ và bảng đầu của AGENT_CHECKLIST vẫn là số liệu cũ.
 - Chưa kiểm tra: tải lớn, nâng cấp từ bản phát hành cũ, sao lưu và khôi phục SQLite.
 
-Quyết định chưa chốt nằm ở cuối [DECISION_LOG.md](DECISION_LOG.md): OPEN-01 Git, OPEN-02 cách bảo đảm kiểm tra độc lập ở công cụ mới, OPEN-03 thứ tự sau 010B.1, OPEN-04 giữ hay dọn DB demo.
+Quyết định chưa chốt nằm ở cuối [DECISION_LOG.md](DECISION_LOG.md): OPEN-02 cách bảo đảm kiểm tra độc lập ở công cụ mới, OPEN-03 thứ tự sau 010B.1, OPEN-04 giữ hay dọn DB demo.
 
 ## 6. Lệnh để tiếp tục
 

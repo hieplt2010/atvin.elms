@@ -20,7 +20,7 @@ PM là đầu mối duy nhất. Kiểm tra điều phối trong phiên PASS, 7/7
 | Đang làm dở | 010B.1, mã xong, chờ QA, QC, Security độc lập |
 | Chưa có mã | 010B.2, 010C, 010D, 120A, ELMS-020 đến 130, 007 |
 
-Chạy lại lúc 16:56–17:00 trên bản sao: .NET 16/16, Angular 7/7, Playwright 17 ca, khởi động lại SQLite đạt. Kết quả này không thay cho G5–G7. Dự án không có Git (ISSUE-010).
+Chạy lại lúc 16:56–17:00 trên bản sao: .NET 16/16, Angular 7/7, Playwright 17 ca, khởi động lại SQLite đạt. Kết quả này không thay cho G5–G7. Mã nguồn đã có trên [GitHub](https://github.com/hieplt2010/atvin.elms), nhánh main, commit nền a79afb8.
 
 ## Đợt hiện tại
 

@@ -26,11 +26,11 @@ Xem [thiết kế đề xuất](PLAN_DESIGN.md). Ngày 28/12/2026 lúc 14:58 +07
 
 ## Quyết định chưa chốt khi bàn giao
 
-Ghi ngày 28/12/2026. Tất cả ở trạng thái **Proposed**, chờ chủ dự án. Dự án dùng tệp này thay cho DECISIONS.md, không tạo tệp trùng.
+Ghi ngày 28/12/2026. Các mã OPEN ở trạng thái **Proposed**, chờ chủ dự án, trừ OPEN-01 đã **Accepted**. Dự án dùng tệp này thay cho DECISIONS.md, không tạo tệp trùng.
 
 | Mã | Cần quyết định | Khuyến nghị | Hệ quả nếu chưa chốt |
 |---|---|---|---|
-| OPEN-01 | Khởi tạo Git và commit trạng thái hiện tại | Nên làm trước khi agent mới sửa mã. Các tệp .gitignore đã loại DB, bin, obj, node_modules | Không có diff hoặc cách hoàn tác |
+| OPEN-01 | Khởi tạo Git và commit trạng thái hiện tại | **Accepted** ngày 28/12/2026. Chủ dự án yêu cầu đẩy toàn bộ lên [GitHub](https://github.com/hieplt2010/atvin.elms). Commit nền a79afb8 trên main | Đã thực hiện |
 | OPEN-02 | Cách bảo đảm QA, QC, Security độc lập ở công cụ mới. Các vai trò trong .codex/agents là cấu hình của Codex | Dùng subagent riêng cho từng vai trò, chỉ đọc, dựa trên mô tả hiện có | Chưa có cơ sở xét G5–G7 cho 010B.1 |
 | OPEN-03 | Thứ tự sau 010B.1 | Theo tài liệu 24, làm 010C.1 rồi 010B.2. AC-010B-02 có thể làm riêng sau 010B.1 | Chưa mở việc kế tiếp |
 | OPEN-04 | Giữ hay dọn 7 DB demo trong LocalAppData | Giữ đến khi 010B.1 đạt G7 | Không ảnh hưởng tiến độ |
