@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Elms.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Elms.Tests;
@@ -17,7 +20,7 @@ public sealed class Trial : IDisposable
     public void Dispose() => root.Delete(true);
 }
 
-public sealed class ApiFactory(Trial trial, string environment = "Development") : WebApplicationFactory<Program>
+public sealed class ApiFactory(Trial trial, string environment = "Development", PasswordProbe? probe = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -26,6 +29,8 @@ public sealed class ApiFactory(Trial trial, string environment = "Development") 
         builder.UseSetting("ELMS_SEED_DEMO", "true");
         builder.UseSetting("ELMS_DEMO_PASSWORD", trial.Password);
         builder.UseSetting("ELMS_JWT_KEY", trial.Key);
+        if (probe is not null) builder.ConfigureTestServices(services => services
+            .AddSingleton(probe).AddHttpContextAccessor().AddScoped<IPasswordHasher<Account>, ProbeHasher>());
     }
 
     public async Task WithDatabase(Func<ElmsDb, Task> action)
@@ -45,4 +50,25 @@ public sealed class ApiFactory(Trial trial, string environment = "Development") 
     }
 
     private record Token(string AccessToken);
+}
+
+// Chèn một việc ngay sau khi Identity kiểm tra xong mật khẩu, trước bước xử lý tiếp theo.
+public sealed class PasswordProbe
+{
+    private Action<PasswordVerificationResult, HttpContext, ElmsDb>? next;
+    public void Once(Action<PasswordVerificationResult, HttpContext, ElmsDb> action) => next = action;
+    public void Run(PasswordVerificationResult result, HttpContext? http, ElmsDb db)
+    {
+        if (http is not null) Interlocked.Exchange(ref next, null)?.Invoke(result, http, db);
+    }
+}
+
+public sealed class ProbeHasher(PasswordProbe probe, IHttpContextAccessor http, ElmsDb db) : PasswordHasher<Account>
+{
+    public override PasswordVerificationResult VerifyHashedPassword(Account user, string hashedPassword, string providedPassword)
+    {
+        var result = base.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        probe.Run(result, http.HttpContext, db);
+        return result;
+    }
 }

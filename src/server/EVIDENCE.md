@@ -54,3 +54,37 @@ AC-010B-01, AC-IAM-02, TC-010B-01 trong [PasswordTests.cs](ELMS.Tests/PasswordTe
 - FailedAuditRollsBackIdentityAndRevocations dùng trigger SQLite trong DB thử biệt lập để chặn ghi nhật ký thành công. API trả 500, cả hai phiên và mật khẩu cũ còn hiệu lực, giao dịch được hoàn tác. Nhật ký từ chối lưu qua ngữ cảnh khác.
 
 Kiểm tra máy chủ của Dev, chờ đánh giá độc lập và kết quả giao diện.
+
+## ELMS-010B.1 · Sửa BUG-003 và BUG-006
+
+Ngày 29/12/2026 UTC+07, cùng môi trường, chạy từ thư mục gốc dự án. "Mã cũ" là bản sao src/server tại commit b9e9ad3 trong thư mục tạm, chỉ thay các tệp ELMS.Tests bằng bản mới.
+
+| Thời gian | Lệnh | Exit | Kết quả chính |
+|---|---|---|---|
+| 09:48:36–09:49:13 | `dotnet test src/server/ELMS.slnx -c Release --no-build` | 0 | Failed 0, Passed 21, Skipped 0, Total 21, Duration 32 s. |
+| 09:52:29–09:52:33 | `dotnet build src/server/ELMS.slnx -c Release --no-restore -m:1` | 0 | Chạy lại để ghi giờ, mã nguồn không đổi. 0 cảnh báo, 0 lỗi. |
+| 09:50:07–09:51:52 | `powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Test` | 0 | LOCALAPPDATA trỏ vào thư mục tạm. Playwright hoàn tất, mã 0. |
+| 09:50:16–09:50:46 | Mã cũ, `dotnet test ELMS.slnx -c Release --no-build --filter` theo ba ca Bug003, ca Bug006 và ca 409 | 1 | Failed 3, Passed 2. Cả ba ca Bug003 thất bại như mong đợi. |
+| 09:50:16–09:50:57 | Bỏ so sánh SecurityStamp trong Sessions.Login, chạy ca Bug006 ba lần | 1, 1, 1 | Cả ba lần thất bại, nhận 200 thay vì 401. |
+
+Lượt chạy mã cũ và đột biến lúc 09:48:53 dùng bộ lọc sai tên thuộc tính nên không chọn được ca nào, không tính là bằng chứng. Đã sửa bộ lọc và chạy lại như bảng trên.
+
+Phép thử HTTP thật trên Kestrel, cổng ngẫu nhiên, DB tạm mới. Mỗi mốc dùng một tài khoản, gửi đủ thân yêu cầu với mật khẩu sai rồi đóng socket, lặp 5 lần.
+
+| Ngắt sau | Identity đếm, bản mới | Login 401, bản mới | Identity đếm, mã cũ | Login 401, mã cũ |
+|---|---|---|---|---|
+| 15 ms | 5, đã khóa | 5 | 5, đã khóa | 0 |
+| 30 ms | 5, đã khóa | 5 | 5, đã khóa | 0 |
+| 50 ms | 5, đã khóa | 5 | 5, đã khóa | 0 |
+| 70 ms | 5, đã khóa | 5 | 5, đã khóa | 0 |
+| 100 ms | 5, đã khóa | 5 | 5, đã khóa | 1 |
+
+Bản mới chạy 09:48:36–09:48:59, exit 0. Mã cũ chạy 09:50:47–09:51:09, exit 1. Cùng lượt, năm lệnh đổi mật khẩu sai bị ngắt ở năm mốc trên và hai yêu cầu 415 (có và không có phiên) để lại auth.password.denied 400 năm dòng, 415 hai dòng ở bản mới, không có dòng nào ở mã cũ. Thân 17.000 byte trả 413 và có một dòng ở cả hai bản. Không có traceId trùng.
+
+- Bug003AbortedLoginsAreAuditedForEveryIdentityCount ngắt đúng sau khi Identity kiểm tra mật khẩu, so từng lần đếm với nhật ký tới khi khóa, thêm lượt đúng mật khẩu.
+- Bug003AbortedPasswordChangesAreAuditedOnce kiểm tra mật khẩu sai, lỗi ghi nhật ký thành công và đổi đúng khi đã ngắt. Mỗi yêu cầu một dòng.
+- Bug003WrongContentTypeIsAuditedAsPasswordDenial kiểm tra 415 có và không có phiên.
+- Bug006OldLoginVerifiedBeforeChangeCommitsGetsNoSession cố định thứ tự kiểm tra mật khẩu cũ, commit lệnh đổi, rồi cấp phiên.
+- ConflictingAccountUpdateReturns409AndRollsBack kiểm tra nhánh 409. SQLite khóa ghi suốt giao dịch nên bên ghi khác được mô phỏng trên chính kết nối đó.
+
+Điểm chèn chỉ nằm trong ELMS.Tests, qua thay IPasswordHasher. Đây là kiểm tra của Dev, chờ đánh giá độc lập.

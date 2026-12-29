@@ -66,7 +66,7 @@ services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(
         {
             var sessions = ctx.HttpContext.RequestServices.GetRequiredService<ISessions>();
             if (!await sessions.IsActive(ctx.Principal?.FindFirstValue("sub"),
-                ctx.Principal?.FindFirstValue("sid"), ctx.HttpContext.RequestAborted))
+                ctx.Principal?.FindFirstValue("sid"), CancellationToken.None))
                 ctx.Fail("Phiên không hợp lệ.");
         }
     };
@@ -97,14 +97,16 @@ app.Use(async (ctx, next) =>
     headers.XFrameOptions = "DENY";
     headers.ContentSecurityPolicy = "default-src 'none'";
     try { await next(); }
-    catch (Exception ex) when (!ctx.Response.HasStarted && !ctx.RequestAborted.IsCancellationRequested)
+    catch (Exception ex) when (!ctx.Response.HasStarted
+        && (IsPasswordChange(ctx) || !ctx.RequestAborted.IsCancellationRequested))
     {
         app.Logger.LogError("Lỗi {Kind} tại {Trace}", ex.GetType().Name, ctx.TraceIdentifier);
-        if (IsPasswordChange(ctx))
+        if (IsPasswordChange(ctx) && !ctx.Items.ContainsKey("denialSaved"))
         {
             try { await AuditPasswordDenial(ctx, 500); }
             catch (Exception) { app.Logger.LogError("Không ghi được nhật ký từ chối tại {Trace}", ctx.TraceIdentifier); }
         }
+        if (ctx.RequestAborted.IsCancellationRequested) return;
         await Results.Problem(statusCode: 500, extensions: new Dictionary<string, object?> {
             ["traceId"] = ctx.TraceIdentifier, ["code"] = "server_error" }).ExecuteAsync(ctx);
     }
@@ -120,8 +122,9 @@ app.UseStatusCodePages(async context =>
     {
         var actor = ctx.User.FindFirstValue("sub");
         var audit = ctx.RequestServices.GetRequiredService<IAudit>();
+        using var limit = AuditLimit();
         await audit.Save(login ? "Login" : "AccessDenied", status, ctx.TraceIdentifier,
-            login ? ctx.Items["loginActor"] as string : actor, endpoint ?? "API", ctx.RequestAborted,
+            login ? ctx.Items["loginActor"] as string : actor, endpoint ?? "API", limit.Token,
             Guid.TryParse(ctx.Request.RouteValues["id"] as string, out var id) ? id : null);
     }
     var (code, detail) = ctx.Items["passwordOutcome"] switch
@@ -156,21 +159,22 @@ app.UseRateLimiter();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
 var api = app.MapGroup("/api/v1");
-api.MapPost("/auth/login", async (Credentials body, HttpContext ctx, ISessions sessions, CancellationToken ct) =>
+api.MapPost("/auth/login", async (Credentials body, HttpContext ctx, ISessions sessions) =>
 {
     if (!body.Valid) return Results.BadRequest();
-    var login = await sessions.Login(body, ctx.TraceIdentifier, ct);
+    // Không hủy theo kết nối. Identity đã tính lượt thử thì phải có kết quả và nhật ký.
+    var login = await sessions.Login(body, ctx.TraceIdentifier, CancellationToken.None);
     ctx.Items["loginActor"] = login.UserId;
     return login.Result is null ? Results.Unauthorized() : Results.Ok(login.Result);
 }).WithName("Login").RequireRateLimiting("login").Produces<LoginResult>().ProducesProblem(400)
     .ProducesProblem(401).ProducesProblem(429);
 
 var secured = api.MapGroup("").RequireAuthorization();
-secured.MapPost("/auth/change-password", async (PasswordInput body, HttpContext ctx, ChangePassword command, CancellationToken ct) =>
+secured.MapPost("/auth/change-password", async (PasswordInput body, HttpContext ctx, ChangePassword command) =>
 {
     if (ctx.Request.Query.Count != 0) return Results.BadRequest();
     var outcome = await command.Execute(body, ctx.User.FindFirstValue("sub")!, ctx.User.FindFirstValue("sid")!,
-        ctx.TraceIdentifier, ct);
+        ctx.TraceIdentifier, CancellationToken.None);
     ctx.Items["passwordOutcome"] = outcome;
     return Results.StatusCode(outcome switch
     {
@@ -204,15 +208,21 @@ secured.MapPost("/auth/logout", async (HttpContext ctx, ISessions sessions, Canc
     .WithName("Logout").Produces(204).ProducesProblem(401);
 
 await app.RunAsync();
-static bool IsPasswordChange(HttpContext ctx) =>
-    ctx.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "ChangePassword";
+// So theo đường dẫn vì routing thay endpoint bằng endpoint 415 khi sai Content-Type.
+static bool IsPasswordChange(HttpContext ctx) => HttpMethods.IsPost(ctx.Request.Method)
+    && string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/v1/auth/change-password", StringComparison.OrdinalIgnoreCase);
+
+// Nhật ký từ chối phải ghi được cả khi trình duyệt đã ngắt kết nối, nên chỉ giới hạn theo thời gian.
+static CancellationTokenSource AuditLimit() => new(TimeSpan.FromSeconds(5));
 
 static async Task AuditPasswordDenial(HttpContext ctx, int status)
 {
     // Tách ngữ cảnh để không ghi lại thay đổi đã hoàn tác từ giao dịch Identity.
     await using var scope = ctx.RequestServices.CreateAsyncScope();
+    using var limit = AuditLimit();
     await scope.ServiceProvider.GetRequiredService<IAudit>().Save("auth.password.denied", status,
-        ctx.TraceIdentifier, ctx.User.FindFirstValue("sub"), "Account", ctx.RequestAborted);
+        ctx.TraceIdentifier, ctx.User.FindFirstValue("sub"), "Account", limit.Token);
+    ctx.Items["denialSaved"] = true;
 }
 public partial class Program;
 

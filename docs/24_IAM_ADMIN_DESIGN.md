@@ -31,6 +31,26 @@ Bàn giao G2 ngày 28/12/2026 cho PM theo [yêu cầu quản trị](23_IAM_ADMIN
 2. Sau thành công, cập nhật RevokedAtUtc cho **tất cả** Sessions chưa thu hồi của người đó, kể cả phiên hiện tại. Identity đổi SecurityStamp. Khi có khôi phục demo thì vô hiệu yêu cầu cũ cùng giao dịch. Ghi action auth.password.changed và kết quả, không ghi các giá trị trước hoặc sau.
 3. Ngăn đăng nhập đồng thời bằng mật khẩu cũ tạo phiên muộn. Kiểm tra lại dấu bảo mật của tài khoản trong giao dịch cấp phiên sau bước kiểm tra mật khẩu. Nếu thay đổi thì từ chối cấp. Chỉ trả 204 sau commit. Angular xóa phiên và dữ liệu, chuyển đến đăng nhập, không tự đăng nhập lại. Lỗi mạng không rõ kết quả thì yêu cầu đăng nhập lại, tránh gửi lệnh lặp.
 
+**Hợp đồng phản hồi.** Mỗi trường tối đa 1.024 đơn vị UTF-16, thân yêu cầu tối đa 16 KiB. Mọi lỗi là Problem Details có code và traceId.
+
+| Trạng thái | code | Khi nào |
+|---|---|---|
+| 204 | — | Đã đổi, đã thu hồi mọi phiên của tài khoản |
+| 400 | password_required | Thiếu, trống hoặc chỉ có khoảng trắng |
+| 400 | password_too_long | Một trường vượt 1.024 đơn vị |
+| 400 | password_mismatch | Xác nhận không trùng mật khẩu mới |
+| 400 | password_unchanged | Mật khẩu mới trùng mật khẩu hiện tại |
+| 400 | password_invalid | Sai mật khẩu hiện tại |
+| 400 | password_policy | Chưa đạt chính sách Identity |
+| 400 | invalid_request | JSON sai, trường hoặc tham số ngoài danh sách |
+| 401 | session_invalid | Không có phiên hợp lệ |
+| 409 | password_conflict | Tài khoản bị thay đổi đồng thời, mật khẩu không đổi bởi yêu cầu này |
+| 413, 415 | invalid_request | Thân quá lớn hoặc sai Content-Type |
+| 429 | too_many_attempts | Quá 5 lần trong 5 phút, tính chung mọi phiên của tài khoản |
+| 500 | server_error | Lỗi máy chủ, giao dịch đã hoàn tác |
+
+Nhật ký dùng action auth.password.changed khi thành công và auth.password.denied khi bị từ chối, kèm trạng thái và traceId. Phải ghi từ chối cả khi trình duyệt ngắt kết nối sớm.
+
 **TC-010B-01** dùng hai phiên song song, xác minh cả hai bị 401, mật khẩu cũ thất bại, mật khẩu mới đăng nhập được sau khởi động lại. Thử sai mật khẩu hiện tại, mật khẩu yếu, trùng cũ, xác nhận lệch, khoảng trắng, 401, 429, hai lệnh đồng thời, đăng nhập cạnh tranh và lỗi ghi nhật ký. Khi bị từ chối không đổi mật khẩu hoặc thu hồi phiên ngoài quy tắc. Kiểm tra giao diện, API, SQLite và nhật ký. Không cần migration cho lát này.
 
 ## 3. ELMS-010C.1 · Quyền theo lần cấp

@@ -65,3 +65,17 @@ Ngày 28/12/2026, UTC+07, cùng môi trường Windows PowerShell và thư mục
 | 15:27:28 | `.\node_modules\.bin\playwright.cmd test --list` | 0 | Total: 17 tests in 3 files |
 
 Ba ca mới trong bộ thử đơn vị kiểm tra thiếu trường, trùng mật khẩu cũ, xác nhận lệch, giữ khoảng trắng, chống gửi lặp, xóa dữ liệu, báo chính sách, hạn chế thử và lỗi mạng. Lệnh liệt kê Playwright chưa chạy trình duyệt. PM điều phối lượt tích hợp thật với API, bằng chứng riêng trong [hồ sơ M1](../../project-control/M1.md).
+
+## ELMS-010B.1 · Sửa BUG-005
+
+Ngày 29/12/2026, UTC+07, cùng môi trường và thư mục src/web.
+
+| Giờ | Lệnh | Mã thoát | Kết quả |
+|---|---|---|---|
+| 09:48:36–09:48:55 | `npm.cmd run lint` | 0 | Không có lỗi kiểu |
+| 09:48:55–09:49:23 | `npm.cmd run build` | 0 | Initial total 302.82 kB, Estimated transfer size 79.39 kB |
+| 09:49:23–09:49:47 | `npm.cmd test` | 0 | Test Files 2 passed (2), Tests 9 passed (9) |
+| 09:48:36–09:49:52 | `npm.cmd test` trên bản sao tạm dùng change-password.ts tại commit b9e9ad3 | 1 | Tests 2 failed, 7 passed (9). Hai ca BUG-005 thất bại như mong đợi |
+| 09:50:07–09:51:52 | `powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Test` từ gốc dự án | 0 | LOCALAPPDATA trỏ vào thư mục tạm. Playwright hoàn tất, mã 0 |
+
+Hai ca mới kiểm tra không còn maxlength, báo lỗi và không gửi khi từng trường vượt 1.024 ký tự, gửi được đúng 1.024, và thông báo riêng cho 409 kèm kết thúc phiên. Ca chạy trên jsdom, chưa có ca dán bằng trình duyệt thật.

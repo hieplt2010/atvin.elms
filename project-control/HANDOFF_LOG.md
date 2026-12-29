@@ -95,3 +95,10 @@ ELMS-010B.1 · PM → PM ở agent tiếp nhận · **READY** · [bản bàn gia
 - Yêu cầu bên nhận: kiểm tra độc lập 010B.1 trước khi mở việc khác.
 
 **Bổ sung sau bàn giao.** Theo yêu cầu của chủ dự án, đã khởi tạo Git và đẩy 141 tệp lên [GitHub](https://github.com/hieplt2010/atvin.elms), nhánh main, commit a79afb8. Không đưa lên DB, bin, obj, node_modules, dist và test-results. Rà mẫu bí mật phổ biến trước khi commit, không phát hiện. Không thay đổi gate.
+
+## 29/12/2026 · PM tiếp nhận · ELMS-010B.1
+
+- Dev sửa BUG-003, BUG-005, BUG-006. PM sửa tài liệu theo BUG-004. PM chạy lại .NET 21/21, Angular 9/9 trước khi giao kiểm tra.
+- Kết luận lượt 2: QA, QC và Security đều PASS. Lượt QA 09:57 hỏng do ổ C: đầy, đã chạy lại trên ổ D:.
+- PM ghi 010B.1 đạt G7. Còn mở BUG-007 và ISSUE-012 đến ISSUE-016.
+- Bản thử, log và script để tại D:\CLAUDE\elms-verify, ngoài dự án.

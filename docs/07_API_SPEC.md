@@ -15,6 +15,7 @@
 - `POST /auth/login`
 - `POST /auth/refresh` (nếu dùng refresh token)
 - `POST /auth/logout`
+- `POST /auth/change-password` (tự đổi mật khẩu, mã lỗi và giới hạn tại [tài liệu 24 mục 2](24_IAM_ADMIN_DESIGN.md))
 - `GET /users/me`
 
 ### Organization

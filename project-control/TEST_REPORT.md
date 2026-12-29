@@ -44,3 +44,5 @@ Kiểm tra độc lập G5–G7 cho 010B.1, tải lớn, nâng cấp DB cũ, sao
 ## Bằng chứng các lượt trước
 
 [Dev API](../src/server/EVIDENCE.md), [Dev UI](../src/web/EVIDENCE.md), [QA](../evidence/m1/QA.md), [QC](../evidence/m1/QC.md), [Security](../evidence/m1/SECURITY.md), [khởi động lại](../evidence/m1/restart.md), [M1](M1.md).
+
+Cập nhật 29/12/2026: 010B.1 đã được kiểm tra độc lập, xem [QA](../evidence/010B1/QA_R2.md), [QC](../evidence/010B1/QC_R2.md), [Security](../evidence/010B1/SECURITY_R2.md) và [E2E từng ca](../evidence/010B1/E2E_R2.md). Nâng cấp bản sao DB cũ đạt trong [đợt tiếp nhận](TAKEOVER_AUDIT.md).

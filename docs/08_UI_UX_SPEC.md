@@ -33,6 +33,7 @@
 | Screen | Thành phần chính |
 |---|---|
 | Login | username/password, lỗi xác thực |
+| Đổi mật khẩu cá nhân | mật khẩu hiện tại, mật khẩu mới, xác nhận, quy tắc mật khẩu, lỗi. Đăng nhập lại sau khi đổi |
 | Dashboard | KPI theo quyền/chi nhánh |
 | Customer list/detail | thông tin, liên hệ, site, hợp đồng |
 | Site detail | bản đồ/vị trí, tài sản |

@@ -1,7 +1,9 @@
 ﻿using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Elms.Application;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Elms.Tests;
@@ -150,6 +152,156 @@ public sealed class PasswordTests : IDisposable
         {
             Assert.False(await db.AuditLogs.AnyAsync(e => e.Action == "auth.password.changed"));
             Assert.True(await db.AuditLogs.AnyAsync(e => e.Action == "auth.password.denied" && e.Status == 500));
+        });
+    }
+
+    // Ngắt kết nối đúng lúc Identity vừa kiểm tra xong mật khẩu, rồi chờ máy chủ xử lý hết yêu cầu.
+    private static async Task Abort(PasswordProbe probe, PasswordVerificationResult expected,
+        Func<CancellationToken, Task<HttpResponseMessage>> send)
+    {
+        using var client = new CancellationTokenSource();
+        var done = new TaskCompletionSource<PasswordVerificationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        probe.Once((result, http, _) =>
+        {
+            http.Response.OnCompleted(() => { done.TrySetResult(result); return Task.CompletedTask; });
+            client.Cancel();
+            Assert.True(http.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)));
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send(client.Token));
+        Assert.Equal(expected, await done.Task.WaitAsync(TimeSpan.FromSeconds(20)));
+    }
+
+    [Fact]
+    public async Task Bug003AbortedLoginsAreAuditedForEveryIdentityCount()
+    {
+        var probe = new PasswordProbe();
+        await using var app = new ApiFactory(trial, probe: probe);
+        using var guest = Guest(app);
+        Task Try(string user, string password, PasswordVerificationResult expected) => Abort(probe, expected,
+            ct => guest.PostAsJsonAsync("auth/login", new { userName = $"demo.{user}", password }, ct));
+        for (int i = 1; i <= 5; i++)
+        {
+            await Try("customer", NewSecret(), PasswordVerificationResult.Failed);
+            await app.WithDatabase(async db =>
+            {
+                var user = await db.Users.SingleAsync(u => u.UserName == "demo.customer");
+                Assert.Equal(i % 5, user.AccessFailedCount);
+                Assert.Equal(i == 5, user.LockoutEnd is not null);
+                Assert.Equal(i, await db.AuditLogs.CountAsync(e => e.Action == "Login" && e.Status == 401 && e.UserId == user.Id));
+            });
+        }
+        await Try("a", trial.Password, PasswordVerificationResult.Success);
+        await app.WithDatabase(async db =>
+        {
+            var id = (await db.Users.SingleAsync(u => u.UserName == "demo.a")).Id;
+            Assert.Equal(200, (await db.AuditLogs.SingleAsync(e => e.UserId == id)).Status);
+        });
+    }
+
+    [Fact]
+    public async Task Bug003AbortedPasswordChangesAreAuditedOnce()
+    {
+        var probe = new PasswordProbe();
+        await using var app = new ApiFactory(trial, probe: probe);
+        using var client = await app.SignIn("customer");
+        using var guest = Guest(app);
+        string next = NewSecret();
+        Task Try(string current, PasswordVerificationResult expected) => Abort(probe, expected,
+            ct => client.PostAsJsonAsync(Path, new PasswordInput(current, next, next), ct));
+        await Try(NewSecret(), PasswordVerificationResult.Failed);
+        await app.WithDatabase(async db =>
+        {
+            var row = await db.AuditLogs.SingleAsync(e => e.Action.StartsWith("auth.password."));
+            Assert.Equal(("auth.password.denied", 400), (row.Action, row.Status));
+            Assert.Equal((await db.Users.SingleAsync(u => u.UserName == "demo.customer")).Id, row.UserId);
+        });
+        Assert.Equal(200, (int)(await client.GetAsync("users/me")).StatusCode);
+        // Lỗi máy chủ sau khi trình duyệt đã ngắt vẫn hoàn tác và để lại một dòng từ chối.
+        await app.WithDatabase(db => db.Database.ExecuteSqlRawAsync("""
+            CREATE TRIGGER RejectChange BEFORE INSERT ON AuditLogs
+            WHEN NEW.Action = 'auth.password.changed'
+            BEGIN SELECT RAISE(ABORT, 'test'); END;
+            """));
+        await Try(trial.Password, PasswordVerificationResult.Success);
+        await app.WithDatabase(async db =>
+        {
+            Assert.Equal(1, await db.AuditLogs.CountAsync(e => e.Action == "auth.password.denied" && e.Status == 500));
+            Assert.Equal(2, await db.AuditLogs.CountAsync(e => e.Action == "auth.password.denied"));
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectChange");
+        });
+        Assert.Equal(200, (int)(await Login(guest, trial.Password)).StatusCode);
+        await Try(trial.Password, PasswordVerificationResult.Success);
+        await app.WithDatabase(async db =>
+        {
+            Assert.Equal(1, await db.AuditLogs.CountAsync(e => e.Action == "auth.password.changed" && e.Status == 204));
+            Assert.Equal(2, await db.AuditLogs.CountAsync(e => e.Action == "auth.password.denied"));
+            Assert.False(await db.Sessions.AnyAsync(s => s.RevokedAtUtc == null));
+        });
+        Assert.Equal(200, (int)(await Login(guest, next)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Bug003WrongContentTypeIsAuditedAsPasswordDenial()
+    {
+        await using var app = new ApiFactory(trial);
+        using var client = await app.SignIn("customer");
+        using var guest = Guest(app);
+        foreach (var (sender, path) in new[] { (client, Path), (client, Path + "/"), (guest, Path) })
+            await Error(await sender.PostAsync(path, new StringContent("{}", Encoding.UTF8, "text/plain")), 415, "invalid_request");
+        await app.WithDatabase(async db =>
+        {
+            var id = (await db.Users.SingleAsync(u => u.UserName == "demo.customer")).Id;
+            var rows = await db.AuditLogs.Where(e => e.Action != "Login").OrderBy(e => e.Id).ToListAsync();
+            Assert.Equal(new[] { id, id, null }, rows.Select(e => e.UserId));
+            Assert.All(rows, e => Assert.Equal(("auth.password.denied", 415, "Account"), (e.Action, e.Status, e.Resource)));
+        });
+    }
+
+    [Fact]
+    public async Task Bug006OldLoginVerifiedBeforeChangeCommitsGetsNoSession()
+    {
+        var probe = new PasswordProbe();
+        await using var app = new ApiFactory(trial, probe: probe);
+        using var client = await app.SignIn("customer");
+        using var guest = Guest(app);
+        string next = NewSecret();
+        PasswordVerificationResult? verified = null;
+        int changed = 0;
+        probe.Once((result, _, _) =>
+        {
+            verified = result;
+            changed = (int)Task.Run(() => Change(client, next)).GetAwaiter().GetResult().StatusCode;
+        });
+        await Error(await Login(guest, trial.Password), 401, "session_invalid");
+        Assert.Equal(PasswordVerificationResult.Success, verified);
+        Assert.Equal(204, changed);
+        await app.WithDatabase(async db =>
+        {
+            Assert.False(await db.Sessions.AnyAsync(s => s.RevokedAtUtc == null));
+            Assert.Equal(1, await db.AuditLogs.CountAsync(e => e.Action == "Login" && e.Status == 401));
+        });
+        Assert.Equal(200, (int)(await Login(guest, next)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ConflictingAccountUpdateReturns409AndRollsBack()
+    {
+        var probe = new PasswordProbe();
+        await using var app = new ApiFactory(trial, probe: probe);
+        using var client = await app.SignIn("customer");
+        using var guest = Guest(app);
+        string next = NewSecret();
+        // SQLite khóa ghi suốt giao dịch đổi mật khẩu, nên mô phỏng bên ghi khác bằng chính kết nối đó.
+        probe.Once((_, _, db) => Assert.Equal(1, db.Database.ExecuteSqlRaw(
+            "UPDATE AspNetUsers SET ConcurrencyStamp = 'other' WHERE UserName = 'demo.customer'")));
+        await Error(await Change(client, next), 409, "password_conflict");
+        Assert.Equal(200, (int)(await client.GetAsync("users/me")).StatusCode);
+        await Error(await Login(guest, next), 401, "session_invalid");
+        Assert.Equal(200, (int)(await Login(guest, trial.Password)).StatusCode);
+        await app.WithDatabase(async db =>
+        {
+            Assert.Equal(409, (await db.AuditLogs.SingleAsync(e => e.Action.StartsWith("auth.password."))).Status);
+            Assert.False(await db.Users.AnyAsync(u => u.ConcurrencyStamp == "other"));
         });
     }
 }

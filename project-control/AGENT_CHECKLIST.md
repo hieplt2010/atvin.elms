@@ -177,6 +177,6 @@ Giờ địa phương UTC+07. Các lượt kiểm tra trên không xét G5–G7.
 | Dev API | Đổi mật khẩu và thu hồi phiên | Hoàn tất lượt 15:28:42, 16/16, [bằng chứng](../src/server/EVIDENCE.md) |
 | Dev UI | Màn hình tài khoản và E2E | Hoàn tất lượt 15:27:28, 7/7, [bằng chứng](../src/web/EVIDENCE.md) |
 | DevOps | ISSUE-009, đồng bộ hướng dẫn demo | Hoàn tất lượt 15:26:30, 11/11, [M1](M1.md) |
-| QA | Kiểm thử nghiệp vụ | Chưa bắt đầu. G4 đã có, chờ PM tiếp nhận giao việc |
-| QC | Truy vết và hồi quy | Chưa bắt đầu. G4 đã có, chờ PM tiếp nhận giao việc |
-| Security | Quyền phiên, dữ liệu nhạy cảm | Chưa bắt đầu. G4 đã có, chờ PM tiếp nhận giao việc |
+| Dev | BUG-003, BUG-005, BUG-006 | Hoàn tất lượt 29/12 09:52, [máy chủ](../src/server/EVIDENCE.md), [giao diện](../src/web/EVIDENCE.md) |undefined| QA | Kiểm thử nghiệp vụ | Lượt 1 [PASS](../evidence/010B1/QA.md). 29/12 bị BLOCKED do ổ C: đầy, chạy lại 10:51 [PASS](../evidence/010B1/QA_R2.md). Còn mở QA-04, QA-05, theo dõi QA-06 |
+| QC | Truy vết và hồi quy | Lượt 1 [FAIL](../evidence/010B1/QC.md). Lượt 2, 29/12 10:25 [PASS](../evidence/010B1/QC_R2.md) |
+| Security | Quyền phiên, dữ liệu nhạy cảm | Lượt 1 [PASS](../evidence/010B1/SECURITY.md) kèm F-01, F-02. Lượt 2, 29/12 10:35 [PASS](../evidence/010B1/SECURITY_R2.md), F-01 và F-02 đóng |

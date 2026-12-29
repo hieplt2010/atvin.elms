@@ -20,7 +20,7 @@ powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1
 Nhập mật khẩu **riêng cho dữ liệu thử** theo hướng dẫn trong cửa sổ PowerShell. Mở [ứng dụng cục bộ](http://127.0.0.1:45271/). Không dùng thông tin đăng nhập thật.
 
 1. Đăng nhập bằng `demo.global`, tìm DEMO-B, mở chi tiết rồi đăng xuất.
-2. Dùng `demo.a` với cùng mật khẩu thử. Danh sách chỉ có DEMO-A. Tìm DEMO-B phải trả về danh sách rỗng.
+2. Dùng `demo.a` với cùng mật khẩu thử. Danh sách chỉ có DEMO-A. Tìm DEMO-B phải trả về danh sách rỗng. Mọi tài khoản có thể tự đổi mật khẩu tại /account/change-password, sau đó phải đăng nhập lại.
 3. Dùng `demo.empty` để kiểm tra phạm vi rỗng và `demo.assigned` để kiểm tra trường hợp thiếu quyền xem danh bạ.
 4. Nhấn Enter trong cửa sổ chạy lệnh để dừng. Mỗi lượt dùng một thư mục dữ liệu mới trong `%LOCALAPPDATA%\ELMS\Demo`. Thư mục cũ được giữ lại, không tự tái sử dụng.
 

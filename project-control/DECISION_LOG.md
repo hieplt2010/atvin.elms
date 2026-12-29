@@ -31,8 +31,8 @@ Ghi ngày 28/12/2026. Các mã OPEN ở trạng thái **Proposed**, chờ chủ 
 | Mã | Cần quyết định | Khuyến nghị | Hệ quả nếu chưa chốt |
 |---|---|---|---|
 | OPEN-01 | Khởi tạo Git và commit trạng thái hiện tại | **Accepted** ngày 28/12/2026. Chủ dự án yêu cầu đẩy toàn bộ lên [GitHub](https://github.com/hieplt2010/atvin.elms). Commit nền a79afb8 trên main | Đã thực hiện |
-| OPEN-02 | Cách bảo đảm QA, QC, Security độc lập ở công cụ mới. Các vai trò trong .codex/agents là cấu hình của Codex | Dùng subagent riêng cho từng vai trò, chỉ đọc, dựa trên mô tả hiện có | Chưa có cơ sở xét G5–G7 cho 010B.1 |
+| OPEN-02 | Cách bảo đảm QA, QC, Security độc lập ở công cụ mới. Các vai trò trong .codex/agents là cấu hình của Codex | Dùng subagent riêng cho từng vai trò, chỉ đọc, dựa trên mô tả hiện có | Đã áp dụng cho 010B.1 theo yêu cầu tiếp nhận của chủ dự án ngày 28/12/2026: ba subagent riêng, báo cáo lưu nguyên văn tại [evidence](../evidence/010B1/QA_R2.md) |
 | OPEN-03 | Thứ tự sau 010B.1 | Theo tài liệu 24, làm 010C.1 rồi 010B.2. AC-010B-02 có thể làm riêng sau 010B.1 | Chưa mở việc kế tiếp |
-| OPEN-04 | Giữ hay dọn 7 DB demo trong LocalAppData | Giữ đến khi 010B.1 đạt G7 | Không ảnh hưởng tiến độ |
+| OPEN-04 | Giữ hay dọn 7 DB demo trong LocalAppData | 010B.1 đã đạt G7 ngày 29/12/2026. Vẫn giữ nguyên cho tới khi chủ dự án quyết định | Không ảnh hưởng tiến độ |
 
 Quyền phát hành vẫn chưa được cấp theo DEC-001.

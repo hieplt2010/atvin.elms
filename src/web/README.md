@@ -2,7 +2,7 @@
 
 ELMS-002A, 006A, 010A · Giao diện tiếng Việt cho đăng nhập, đọc danh sách và chi tiết chi nhánh, đăng xuất. [Yêu cầu](../../docs/21_M1_REQUIREMENTS.md) và [thiết kế](../../docs/22_M1_DESIGN.md).
 
-ELMS-010B.1 · Người đã đăng nhập chọn **Đổi mật khẩu** trên thanh đầu trang, kể cả người không được đọc chi nhánh. Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận rồi chọn **Lưu mật khẩu**. Sau khi đổi, đăng nhập lại trên mọi thiết bị. Nếu mất mạng khi gửi, đăng nhập lại để xác nhận kết quả. Xem [AC-010B-01](../../docs/23_IAM_ADMIN_REQUIREMENTS.md) và [TC-010B-01](../../docs/24_IAM_ADMIN_DESIGN.md).
+ELMS-010B.1 · Người đã đăng nhập chọn **Đổi mật khẩu** trên thanh đầu trang, kể cả người không được đọc chi nhánh. Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận rồi chọn **Lưu mật khẩu**. Sau khi đổi, đăng nhập lại trên mọi thiết bị. Nếu mất mạng khi gửi, đăng nhập lại để xác nhận kết quả. Mỗi trường tối đa 1.024 ký tự, nội dung dán dài hơn được giữ nguyên và báo lỗi trước khi gửi. Khi tài khoản vừa có thay đổi khác (409), mật khẩu chưa được đổi và cần đăng nhập lại. Xem [AC-010B-01](../../docs/23_IAM_ADMIN_REQUIREMENTS.md) và [TC-010B-01](../../docs/24_IAM_ADMIN_DESIGN.md).
 
 ## Chạy cục bộ
 

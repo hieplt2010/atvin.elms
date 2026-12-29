@@ -84,4 +84,29 @@ describe('AC-010B-01', () => {
     requests.expectOne(path).error(new ProgressEvent('error'));
     expect(end).toHaveBeenCalledWith(false, expect.stringContaining('Chưa xác nhận'));
   });
+
+  it('BUG-005 không cắt mật khẩu dán quá dài, báo lỗi và không gửi', () => {
+    const {el, inputs, fill, submit} = setup();
+    const value = 'x'.repeat(1024);
+    expect(inputs.map(x => x.maxLength)).toEqual([-1, -1, -1]);
+    for (const values of [[value + 'y', 'a', 'a'], ['a', value + 'y', value + 'y'], ['a', value, value + 'y']]) {
+      fill(...values);
+      submit();
+      expect(el.querySelector('[role=alert]')?.textContent).toBe('Mỗi trường tối đa 1.024 ký tự.');
+      requests.expectNone(path);
+    }
+    fill('a', value, value);
+    submit();
+    expect(requests.expectOne(path).request.body.newPassword.length).toBe(1024);
+  });
+
+  it('BUG-005 báo riêng khi xung đột và yêu cầu đăng nhập lại', () => {
+    const {inputs, fill, submit} = setup();
+    const value = crypto.randomUUID();
+    fill(crypto.randomUUID(), value, value);
+    submit();
+    requests.expectOne(path).flush({code:'password_conflict'}, {status:409,statusText:'Conflict'});
+    expect(end).toHaveBeenCalledExactlyOnceWith(false, expect.stringContaining('Mật khẩu chưa được đổi'));
+    expect(inputs.every(x => !x.value)).toBe(true);
+  });
 });

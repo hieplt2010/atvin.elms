@@ -1,5 +1,7 @@
 # Bản bàn giao cho Claude Code hoặc coding agent khác
 
+> **Đã tiếp nhận.** 010B.1 đạt G5–G7 ngày 29/12/2026. Tệp này là hồ sơ tại thời điểm bàn giao. Trạng thái mới xem [STATUS](STATUS.md) và [M1](M1.md).
+
 **HANDOFF READY** · ELMS-010B.1 · lập ngày 28/12/2026 khoảng 17:05 UTC+07. READY nghĩa là có thể tiếp nhận công việc. Work Item **chưa hoàn thành**, chưa có kết quả G5, G6, G7.
 
 - Work Item: ELMS-010B.1, tự đổi mật khẩu, AC-010B-01, TC-010B-01.
@@ -10,7 +12,7 @@
 ## 1. Bắt đầu từ đây
 
 1. Đọc [AGENTS.md](../AGENTS.md), [STATUS.md](STATUS.md), tệp này, rồi [M1.md](M1.md) từ mục ELMS-010B.1.
-2. Chạy `git status` và `git log`. Có thể đối chiếu thêm mã nguồn với [danh sách SHA-256](../evidence/handoff/SOURCE_SHA256.txt) bằng lệnh ở mục 6. Nếu lệch, tìm nguyên nhân trước khi sửa.
+2. Chạy `git status` và `git log`. Dùng Git để đối chiếu mã nguồn. [Danh sách SHA-256](../evidence/handoff/SOURCE_SHA256.txt) chỉ đúng trên máy gốc tại lúc bàn giao, vì Git có thể đổi ký tự xuống dòng khi clone.
 3. Cho QA, QC và Security kiểm tra độc lập 010B.1. Đây là bước kế tiếp đã đủ điều kiện.
 4. Chưa mở 010B.2, 010C, 010D hoặc 120A trước khi 010B.1 có kết quả G5–G7.
 
@@ -59,12 +61,6 @@ Quyết định chưa chốt nằm ở cuối [DECISION_LOG.md](DECISION_LOG.md)
 ## 6. Lệnh để tiếp tục
 
 PowerShell, tại thư mục gốc. Cần .NET SDK 10.0.401, Node 22.13.0 tại `%APPDATA%\nvm\v22.13.0`, Edge, cổng 5080 và 45271 trống.
-
-Đối chiếu mã nguồn, kết quả đúng là không in dòng nào:
-
-```powershell
-Get-Content evidence/handoff/SOURCE_SHA256.txt | ForEach-Object { $h,$f = $_ -split '  ',2; if (!(Test-Path $f) -or (Get-FileHash $f).Hash -ne $h) { "LECH $f" } }
-```
 
 Máy chủ:
 

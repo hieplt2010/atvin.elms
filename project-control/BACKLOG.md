@@ -12,7 +12,7 @@ PM quản lý danh sách này. Mỗi hạng mục cần mã riêng, người ph�
 | ELMS-005 | Phê duyệt ADR chọn phương pháp tính giá tồn kho | P0 | Kiến trúc sư/PM | Đã duyệt ADR-M1-005 | ELMS-000 |
 | ELMS-006 | Nền tảng kiểm thử tự động và chuỗi truy vết UC → AC → ca kiểm thử | P0 | QA | 006A đạt G7 | ELMS-001, ELMS-002 |
 | ELMS-007 | Tự động hóa E2E-01–E2E-11, bằng chứng kiểm tra thủ công và nghiệm thu phát hành | P0 | QA/QC | Đề xuất | ELMS-006, hoàn tất F01–F16 |
-| ELMS-010 | Định danh, người dùng, vai trò, chi nhánh và phân quyền | P0 | BA | 010A đạt G7, 010B.1 đạt G4, chờ G5–G7 | ELMS-002, ELMS-003, ELMS-006 |
+| ELMS-010 | Định danh, người dùng, vai trò, chi nhánh và phân quyền | P0 | BA | 010A và 010B.1 đạt G7, phần còn lại chưa có mã | ELMS-002, ELMS-003, ELMS-006 |
 | ELMS-020 | Khách hàng, địa điểm, mẫu sản phẩm và tài sản thang máy | P0 | BA | Đề xuất | ELMS-010, ELMS-120, ELMS-130 (F16-01) |
 | ELMS-030 | CRM, báo giá và phạm vi hợp đồng theo tài sản | P1 | BA | Đề xuất | ELMS-020, ELMS-004 |
 | ELMS-040 | Dự án, lắp đặt, kiểm định và bàn giao | P1 | BA | Đề xuất | ELMS-030 |
@@ -38,12 +38,12 @@ Kế hoạch đã duyệt theo DEC-001. ELMS-000 dành cho kiểm tra và thiế
 
 | Việc kế tiếp | Phạm vi | Phụ thuộc | Chủ trì | Trạng thái |
 |---|---|---|---|---|
-| ELMS-010B | Tự đổi và khôi phục mật khẩu, khóa và đặt lại có kiểm soát | 010A, quyền quản trị cho thao tác quản trị | Dev | 010B.1 đạt G4, chờ G5–G7. Phần còn lại chưa có mã |
+| ELMS-010B | Tự đổi và khôi phục mật khẩu, khóa và đặt lại có kiểm soát | 010A, quyền quản trị cho thao tác quản trị | Dev | 010B.1 đạt G7 ngày 29/12/2026. Phần còn lại chưa có mã |
 | ELMS-010C | Quản trị vai trò, ma trận và cấp phạm vi | 010A, 003 | Architect | Đã có thiết kế |
 | ELMS-010D | Đơn vị, đội, nhân viên, kỹ năng và ca làm việc | 010C | Architect | Đã có thiết kế |
 | ELMS-120A | Tra cứu nhật ký theo phạm vi | 010A, 010C | Architect | Đã có thiết kế |
 
-**Bàn giao 28/12/2026.** Chưa mở thêm việc mới. 010B.2, 010C, 010D và 120A mới có yêu cầu và thiết kế. Xem [bản bàn giao](HANDOFF.md).
+**Cập nhật 29/12/2026.** Trước 010C.1 cần sửa BUG-007. Trước khi mở ra ngoài máy cục bộ cần xử lý ISSUE-012, ISSUE-013 và ISSUE-014, xem [ISSUES](ISSUES.md). 010B.2, 010C, 010D và 120A mới có yêu cầu và thiết kế.
 
 ## Kết quả kiểm tra khoảng trống chức năng ngày 2026-12-25
 
