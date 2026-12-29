@@ -20,7 +20,8 @@ public sealed class Trial : IDisposable
     public void Dispose() => root.Delete(true);
 }
 
-public sealed class ApiFactory(Trial trial, string environment = "Development", PasswordProbe? probe = null) : WebApplicationFactory<Program>
+public sealed class ApiFactory(Trial trial, string environment = "Development", PasswordProbe? probe = null,
+    Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -31,6 +32,7 @@ public sealed class ApiFactory(Trial trial, string environment = "Development", 
         builder.UseSetting("ELMS_JWT_KEY", trial.Key);
         if (probe is not null) builder.ConfigureTestServices(services => services
             .AddSingleton(probe).AddHttpContextAccessor().AddScoped<IPasswordHasher<Account>, ProbeHasher>());
+        if (configure is not null) builder.ConfigureTestServices(configure);
     }
 
     public async Task WithDatabase(Func<ElmsDb, Task> action)

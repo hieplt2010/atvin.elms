@@ -102,3 +102,4 @@ ELMS-010B.1 · PM → PM ở agent tiếp nhận · **READY** · [bản bàn gia
 - Kết luận lượt 2: QA, QC và Security đều PASS. Lượt QA 09:57 hỏng do ổ C: đầy, đã chạy lại trên ổ D:.
 - PM ghi 010B.1 đạt G7. Còn mở BUG-007 và ISSUE-012 đến ISSUE-016.
 - Bản thử, log và script để tại D:\CLAUDE\elms-verify, ngoài dự án.
+- Cùng ngày, Dev sửa BUG-007 theo yêu cầu của chủ dự án. QA, QC và Security PASS, PM đóng lỗi. Mở BUG-008 và ISSUE-017.

@@ -28,6 +28,10 @@ public sealed class Branches(IBranchReader reader)
     private async Task<Access> ScopeFor(string userId, Grant[] roles, CancellationToken ct) =>
         Access.Resolve(roles, await reader.ReadAssignments(userId, ct));
 
+    // Đã nhận yêu cầu thì phải có quyết định quyền, để từ chối luôn có nhật ký dù trình duyệt đã ngắt kết nối.
+    private async Task<Access> Decide(string userId) =>
+        await ScopeFor(userId, await reader.ReadRoles(userId, CancellationToken.None), CancellationToken.None);
+
     public async Task<Profile> Me(string userId, CancellationToken ct)
     {
         var roles = await reader.ReadRoles(userId, ct);
@@ -36,13 +40,14 @@ public sealed class Branches(IBranchReader reader)
 
     public async Task<BranchPage?> List(string userId, BranchQuery query, CancellationToken ct)
     {
-        var scope = await ScopeFor(userId, await reader.ReadRoles(userId, ct), ct);
+        var scope = await Decide(userId);
         return scope.CanRead ? await reader.List(scope, query, ct) : null;
     }
 
-    public async Task<(bool Allowed, BranchItem? Item)> Detail(string userId, Guid id, CancellationToken ct)
+    public async Task<(bool Allowed, BranchItem? Item)> Detail(string userId, Guid id)
     {
-        var scope = await ScopeFor(userId, await reader.ReadRoles(userId, ct), ct);
-        return scope.CanRead ? (true, await reader.Detail(scope, id, ct)) : (false, null);
+        var scope = await Decide(userId);
+        // Kết quả rỗng là từ chối ngoài phạm vi, nên truy vấn này cũng không hủy theo kết nối.
+        return scope.CanRead ? (true, await reader.Detail(scope, id, CancellationToken.None)) : (false, null);
     }
 }

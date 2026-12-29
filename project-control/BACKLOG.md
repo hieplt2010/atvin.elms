@@ -43,7 +43,7 @@ Kế hoạch đã duyệt theo DEC-001. ELMS-000 dành cho kiểm tra và thiế
 | ELMS-010D | Đơn vị, đội, nhân viên, kỹ năng và ca làm việc | 010C | Architect | Đã có thiết kế |
 | ELMS-120A | Tra cứu nhật ký theo phạm vi | 010A, 010C | Architect | Đã có thiết kế |
 
-**Cập nhật 29/12/2026.** Trước 010C.1 cần sửa BUG-007. Trước khi mở ra ngoài máy cục bộ cần xử lý ISSUE-012, ISSUE-013 và ISSUE-014, xem [ISSUES](ISSUES.md). 010B.2, 010C, 010D và 120A mới có yêu cầu và thiết kế.
+**Cập nhật 29/12/2026.** BUG-007 đã đóng. Trước khi mở ra ngoài máy cục bộ cần xử lý BUG-008, ISSUE-012, ISSUE-013 và ISSUE-014, xem [ISSUES](ISSUES.md). 010B.2, 010C, 010D và 120A mới có yêu cầu và thiết kế.
 
 ## Kết quả kiểm tra khoảng trống chức năng ngày 2026-12-25
 

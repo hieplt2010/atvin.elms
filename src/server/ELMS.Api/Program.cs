@@ -196,15 +196,15 @@ secured.MapGet("/branches", async (ClaimsPrincipal user, Branches reader, HttpCo
     var result = await reader.List(user.FindFirstValue("sub")!, query, ct);
     return result is null ? Results.Forbid() : Results.Ok(result);
 }).WithName("Branches").Produces<BranchPage>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403);
-secured.MapGet("/branches/{id}", async (string id, ClaimsPrincipal user, Branches reader, CancellationToken ct) =>
+secured.MapGet("/branches/{id}", async (string id, ClaimsPrincipal user, Branches reader) =>
 {
-    var result = await reader.Detail(user.FindFirstValue("sub")!, Guid.TryParse(id, out var key) ? key : Guid.Empty, ct);
+    var result = await reader.Detail(user.FindFirstValue("sub")!, Guid.TryParse(id, out var key) ? key : Guid.Empty);
     if (!result.Allowed) return Results.Forbid();
     return result.Item is null ? Results.NotFound() : Results.Ok(result.Item);
 }).WithName("Branch").Produces<BranchItem>().ProducesProblem(401).ProducesProblem(403).ProducesProblem(404);
-secured.MapPost("/auth/logout", async (HttpContext ctx, ISessions sessions, CancellationToken ct) =>
+secured.MapPost("/auth/logout", async (HttpContext ctx, ISessions sessions) =>
     await sessions.Logout(ctx.User.FindFirstValue("sub")!, Guid.Parse(ctx.User.FindFirstValue("sid")!),
-        ctx.TraceIdentifier, ct) ? Results.NoContent() : Results.Unauthorized())
+        ctx.TraceIdentifier, CancellationToken.None) ? Results.NoContent() : Results.Unauthorized())
     .WithName("Logout").Produces(204).ProducesProblem(401);
 
 await app.RunAsync();

@@ -34,6 +34,8 @@ dotnet run --project ELMS.Api -c Release --no-build --no-launch-profile --urls h
 
 Kiểm tra đặc tả ở `/openapi/v1.json` trong Development. Đường dẫn API bắt đầu bằng `/api/v1`. Chỉ thử bằng tài khoản theo [ma trận thử](../../docs/22_M1_DESIGN.md). Mỗi lần đăng nhập tạo phiên riêng có hạn 15 phút. Mỗi nguồn được 30 lượt đăng nhập/phút, không xếp hàng. Sau 5 lần sai liên tiếp, tài khoản bị khóa 5 phút. Proxy phát triển dùng chung địa chỉ nguồn nên phân bổ lượt thử phù hợp. Chỉ ghi mã đối chiếu và kết quả, không sao chép Bearer token.
 
+Khi trình duyệt ngắt kết nối sớm, máy chủ vẫn quyết định quyền cho `/branches` và `/branches/{id}`, nên từ chối 403 hoặc 404 của yêu cầu đã tới ứng dụng đều có dòng AccessDenied, trừ khi việc ghi cơ sở dữ liệu gặp lỗi hoặc quá hạn. Đăng xuất đã nhận thì thu hồi phiên và ghi nhật ký tới cùng. Riêng việc đếm và phân trang của danh sách đã được phép vẫn dừng theo kết nối, không tạo dòng nhật ký. `/users/me` cũng dừng theo kết nối vì không có nhánh từ chối quyền sau bước xác thực phiên.
+
 ## Dữ liệu và hoàn tác
 
 API tự áp migration lúc khởi động rồi bật WAL. Mỗi kết nối bật khóa ngoại, thời gian chờ 5 giây. Chỉ một API ghi cùng một tệp. Dữ liệu thử bổ sung theo mã, tên đăng nhập và vai trò còn thiếu, không đặt lại mật khẩu hay quyền trên tài khoản đã có. Khi cần thử lại từ đầu, chọn đường dẫn DB mới.
@@ -55,5 +57,5 @@ Trước thay đổi, sao lưu nhất quán bằng SQLite backup và xác minh t
 - Tối đa 5 lượt trong cửa sổ 5 phút theo tài khoản, tính chung các phiên trong tiến trình. Không thay đổi giới hạn riêng của đăng nhập.
 - 204 xác nhận đổi mật khẩu và thu hồi mọi phiên của tài khoản. Đăng nhập lại bằng mật khẩu mới. Nếu mất kết nối, kiểm tra bằng đăng nhập lại, không tự động gửi lại lệnh.
 - Lỗi 400 do dữ liệu, 401 do phiên, 409 do xung đột, 413 do thân quá lớn, 415 do sai Content-Type, 429 do vượt giới hạn. Problem Details có code, traceId và giải thích quy tắc khi cần. Tra cứu sự kiện auth.password.changed hoặc auth.password.denied theo traceId.
-- Khi trình duyệt ngắt kết nối giữa chừng, máy chủ vẫn xử lý xong lượt đăng nhập hoặc đổi mật khẩu đã nhận và ghi một dòng nhật ký, trừ khi chính việc ghi cơ sở dữ liệu gặp lỗi. Vì vậy lệnh đổi có thể đã thành công dù người dùng không nhận được phản hồi. Việc ghi nhật ký từ chối có hạn riêng 5 giây, không phụ thuộc kết nối.
+- Khi trình duyệt ngắt kết nối giữa chừng, máy chủ vẫn xử lý xong lượt đăng nhập hoặc đổi mật khẩu đã nhận và ghi một dòng nhật ký, trừ khi chính việc ghi cơ sở dữ liệu gặp lỗi, hoặc lượt đó bị giới hạn tần suất 429 rồi ngắt sớm (BUG-008 trong [danh sách vấn đề](../../project-control/ISSUES.md)). Vì vậy lệnh đổi có thể đã thành công dù người dùng không nhận được phản hồi. Việc ghi nhật ký từ chối có hạn riêng 5 giây, không phụ thuộc kết nối.
 - Không thêm migration, phụ thuộc hay tài khoản mẫu. Nếu cần hoàn tác phần mềm, dừng phiên bản mới và giữ nguyên dữ liệu mật khẩu, dấu bảo mật và các phiên đã thu hồi. Không khôi phục mật khẩu cũ từ bản sao.

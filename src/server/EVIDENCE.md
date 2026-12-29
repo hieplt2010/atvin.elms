@@ -88,3 +88,34 @@ Bản mới chạy 09:48:36–09:48:59, exit 0. Mã cũ chạy 09:50:47–09:51:
 - ConflictingAccountUpdateReturns409AndRollsBack kiểm tra nhánh 409. SQLite khóa ghi suốt giao dịch nên bên ghi khác được mô phỏng trên chính kết nối đó.
 
 Điểm chèn chỉ nằm trong ELMS.Tests, qua thay IPasswordHasher. Đây là kiểm tra của Dev, chờ đánh giá độc lập.
+
+## ELMS-010A · Sửa BUG-007
+
+Ngày 29/12/2026 UTC+07, AC-M1-11. "Mã cũ" là bản sao tại commit a19929c trong thư mục kiểm chứng riêng ngoài dự án, chỉ thay các tệp ELMS.Tests bằng bản mới.
+
+| Thời gian | Lệnh | Exit | Kết quả chính |
+|---|---|---|---|
+| 11:32:21–11:32:34 | `dotnet build src/server/ELMS.slnx -c Release --no-restore -m:1` | 0 | 0 cảnh báo, 0 lỗi. |
+| 11:33:10–11:33:34 | `dotnet test src/server/ELMS.slnx -c Release --no-build` | 0 | Failed 0, Passed 28, Skipped 0, Total 28, Duration 20 s. |
+| 11:32:35–11:33:02 | Mã cũ, `dotnet test ELMS.slnx -c Release --no-build --filter 'FullyQualifiedName~Bug007'` | 1 | Failed 5, Passed 2. Bốn ca từ chối không có dòng AccessDenied, ca đăng xuất có RevokedAtUtc rỗng. Hai ca âm đạt. |
+| 11:32:35–11:33:02 | Đột biến cho truy vấn dữ liệu của List không hủy, cùng bộ lọc | 1 | Failed 2, Passed 5. Đúng hai ca âm thất bại. |
+
+Phép thử HTTP thật trên Kestrel, cổng ngẫu nhiên, DB tạm mới, 40 lượt mỗi dòng, gửi RST sau 0–19 ms. Số nhận lấy từ nhật ký "Request starting" của ASP.NET Core, đối chiếu từng RequestId với TraceId trong AuditLogs. Bản mới 11:33:36–11:34:07, exit 0. Mã cũ 11:33:36–11:34:12, exit 1. Lệnh `node --no-warnings probe.js <đường dẫn ELMS.Api.dll> new|old`, script và log ở D:\CLAUDE\elms-verify\dev7, ngoài dự án.
+
+| Yêu cầu | Bản mới, nhận | Bản mới, có nhật ký | Mã cũ, nhận | Mã cũ, có nhật ký |
+|---|---|---|---|---|
+| 403 GET /branches | 40 | 40 | 40 | 16 |
+| 403 GET /branches/{id} | 39 | 39 | 39 | 12 |
+| 404 GET /branches/{id} | 39 | 39 | 40 | 1 |
+| POST /auth/logout | 40 | 40, thu hồi 40 phiên | 40 | 15, thu hồi 15 phiên |
+| 200 GET /branches, được phép | 40 | 0 như mong đợi | 39 | 0 |
+
+Bản mới không có dòng trùng và không có log mức Error. Mã cũ có 3 log Error về giao dịch khi đăng xuất bị ngắt.
+
+Các ca trong [AbortTests.cs](ELMS.Tests/AbortTests.cs) ngắt kết nối ngay trước một câu SQL xác định bằng interceptor của EF Core, chỉ nằm trong ELMS.Tests, không dựa vào đồng hồ.
+
+- Bug007AbortedDenialIsAuditedOnce gồm 403 danh sách (ngắt ở truy vấn vai trò và ở truy vấn phân công), 403 chi tiết, 404 ngoài phạm vi (ngắt ở truy vấn chi nhánh).
+- Bug007AbortedLogoutStillRevokesAndAudits kiểm tra thu hồi phiên và một dòng Logout 204.
+- Bug007AllowedListIsCanceledWithoutDenialOrError ngắt ở bước đếm và bước phân trang, truy vấn phải bị hủy, không có dòng nhật ký hay log Error.
+
+Đây là kiểm tra của Dev, chờ đánh giá độc lập.
