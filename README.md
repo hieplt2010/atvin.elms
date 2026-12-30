@@ -24,6 +24,12 @@ Nhập mật khẩu **riêng cho dữ liệu thử** theo hướng dẫn trong c
 3. Dùng `demo.empty` để kiểm tra phạm vi rỗng và `demo.assigned` để kiểm tra trường hợp thiếu quyền xem danh bạ.
 4. Nhấn Enter trong cửa sổ chạy lệnh để dừng. Mỗi lượt dùng một thư mục dữ liệu mới trong `%LOCALAPPDATA%\ELMS\Demo`. Thư mục cũ được giữ lại, không tự tái sử dụng.
 
+Để thử quản trị người dùng và phân quyền, thêm `-Admin`. Lệnh tạo hai tài khoản thử dùng chung mật khẩu: `demo.admin` quản trị toàn hệ thống, `demo.admin.a` quản trị chi nhánh DEMO-A.
+
+```powershell
+powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Admin
+```
+
 Để kiểm tra trình duyệt tự động, dùng Edge đã cài và chạy lệnh sau. Tùy chọn này tự tạo mật khẩu tạm và dừng dịch vụ sau khi kiểm tra.
 
 ```powershell

@@ -16,9 +16,11 @@ var builder = WebApplication.CreateBuilder(args);
 string Required(string name) => builder.Configuration[name] is { Length: > 0 } value
     && !string.IsNullOrWhiteSpace(value) ? value : throw new InvalidOperationException(name);
 var dbPath = Required("ELMS_DB_PATH");
-var seedPassword = (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Demo"))
-    && string.Equals(builder.Configuration["ELMS_SEED_DEMO"], "true", StringComparison.OrdinalIgnoreCase)
-    ? Required("ELMS_DEMO_PASSWORD") : null;
+bool Enabled(string name) => (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Demo"))
+    && string.Equals(builder.Configuration[name], "true", StringComparison.OrdinalIgnoreCase);
+var seedPassword = Enabled("ELMS_SEED_DEMO") ? Required("ELMS_DEMO_PASSWORD") : null;
+bool seedAdmin = Enabled("ELMS_SEED_ADMIN_DEMO");
+if (seedAdmin && seedPassword is null) throw new InvalidOperationException("ELMS_SEED_ADMIN_DEMO cần ELMS_SEED_DEMO=true");
 byte[] bytes;
 try { bytes = Convert.FromBase64String(Required("ELMS_JWT_KEY")); }
 catch (FormatException) { throw new InvalidOperationException("ELMS_JWT_KEY"); }
@@ -47,6 +49,8 @@ services.AddScoped<ChangePassword>();
 services.AddScoped<IAudit, Audit>();
 services.AddScoped<IBranchReader, BranchReader>();
 services.AddScoped<Branches>();
+services.AddScoped<IAdministration, AdministrationStore>();
+services.AddScoped<Administration>();
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.MapInboundClaims = false;
@@ -81,6 +85,9 @@ services.AddRateLimiter(o =>
     o.AddPolicy("change-password", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirstValue("sub")!,
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
+    o.AddPolicy("admin-write", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirstValue("sub")!,
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 services.AddOpenApi();
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
@@ -88,7 +95,7 @@ services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 builder.WebHost.ConfigureKestrel(o => { o.AddServerHeader = false; o.Limits.MaxRequestBodySize = 16384; });
 
 var app = builder.Build();
-await Database.InitializeAsync(app.Services, seedPassword);
+await Database.InitializeAsync(app.Services, seedPassword, seedAdmin);
 app.Use(async (ctx, next) =>
 {
     var headers = ctx.Response.Headers;
@@ -98,12 +105,12 @@ app.Use(async (ctx, next) =>
     headers.ContentSecurityPolicy = "default-src 'none'";
     try { await next(); }
     catch (Exception ex) when (!ctx.Response.HasStarted
-        && (IsPasswordChange(ctx) || !ctx.RequestAborted.IsCancellationRequested))
+        && (AuditedCommand.Find(ctx.Request) is not null || !ctx.RequestAborted.IsCancellationRequested))
     {
         app.Logger.LogError("Lỗi {Kind} tại {Trace}", ex.GetType().Name, ctx.TraceIdentifier);
-        if (IsPasswordChange(ctx) && !ctx.Items.ContainsKey("denialSaved"))
+        if (AuditedCommand.Find(ctx.Request) is { } command && !ctx.Items.ContainsKey("denialSaved"))
         {
-            try { await AuditPasswordDenial(ctx, 500); }
+            try { await AuditDenial(ctx, command, 500, "server_error"); }
             catch (Exception) { app.Logger.LogError("Không ghi được nhật ký từ chối tại {Trace}", ctx.TraceIdentifier); }
         }
         if (ctx.RequestAborted.IsCancellationRequested) return;
@@ -117,16 +124,6 @@ app.UseStatusCodePages(async context =>
     var status = ctx.Response.StatusCode;
     var endpoint = ctx.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
     bool login = endpoint == "Login";
-    if (IsPasswordChange(ctx)) await AuditPasswordDenial(ctx, status);
-    else if (login || status is 401 or 403 or 404)
-    {
-        var actor = ctx.User.FindFirstValue("sub");
-        var audit = ctx.RequestServices.GetRequiredService<IAudit>();
-        using var limit = AuditLimit();
-        await audit.Save(login ? "Login" : "AccessDenied", status, ctx.TraceIdentifier,
-            login ? ctx.Items["loginActor"] as string : actor, endpoint ?? "API", limit.Token,
-            Guid.TryParse(ctx.Request.RouteValues["id"] as string, out var id) ? id : null);
-    }
     var (code, detail) = ctx.Items["passwordOutcome"] switch
     {
         PasswordOutcome.Required => ("password_required", "Nhập đầy đủ ba trường mật khẩu."),
@@ -136,10 +133,26 @@ app.UseStatusCodePages(async context =>
         PasswordOutcome.Invalid => ("password_invalid", "Mật khẩu hiện tại không đúng."),
         PasswordOutcome.Policy => ("password_policy", "Dùng ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt."),
         PasswordOutcome.Conflict => ("password_conflict", "Tài khoản đã thay đổi. Vui lòng đăng nhập lại."),
-        _ when status == 401 => ("session_invalid", "Thông tin xác thực không hợp lệ."),
-        _ when status == 429 => ("too_many_attempts", "Quá số lần thử cho phép."),
-        _ => ("invalid_request", (string?)null)
+        _ => Describe(ctx.Items["errorCode"] as string ?? status switch
+        {
+            401 => "session_invalid",
+            403 => "forbidden",
+            404 => "not_found",
+            429 => "too_many_attempts",
+            _ => "invalid_request"
+        })
     };
+    static (string, string?) Describe(string code) => (code, AdminEndpoints.Detail(code));
+    if (AuditedCommand.Find(ctx.Request) is { } command) await AuditDenial(ctx, command, status, code);
+    else if (login || status is 401 or 403 or 404)
+    {
+        var actor = ctx.User.FindFirstValue("sub");
+        var audit = ctx.RequestServices.GetRequiredService<IAudit>();
+        using var limit = AuditLimit();
+        await audit.Save(login ? "Login" : "AccessDenied", status, ctx.TraceIdentifier,
+            login ? ctx.Items["loginActor"] as string : actor, endpoint ?? "API", limit.Token,
+            Guid.TryParse(ctx.Request.RouteValues["id"] as string, out var id) ? id : null);
+    }
     await Results.Problem(statusCode: status, detail: detail,
         extensions: new Dictionary<string, object?> { ["traceId"] = ctx.TraceIdentifier, ["code"] = code }).ExecuteAsync(ctx);
 });
@@ -206,22 +219,20 @@ secured.MapPost("/auth/logout", async (HttpContext ctx, ISessions sessions) =>
     await sessions.Logout(ctx.User.FindFirstValue("sub")!, Guid.Parse(ctx.User.FindFirstValue("sid")!),
         ctx.TraceIdentifier, CancellationToken.None) ? Results.NoContent() : Results.Unauthorized())
     .WithName("Logout").Produces(204).ProducesProblem(401);
+secured.MapAdministration();
 
 await app.RunAsync();
-// So theo đường dẫn vì routing thay endpoint bằng endpoint 415 khi sai Content-Type.
-static bool IsPasswordChange(HttpContext ctx) => HttpMethods.IsPost(ctx.Request.Method)
-    && string.Equals(ctx.Request.Path.Value?.TrimEnd('/'), "/api/v1/auth/change-password", StringComparison.OrdinalIgnoreCase);
-
 // Nhật ký từ chối phải ghi được cả khi trình duyệt đã ngắt kết nối, nên chỉ giới hạn theo thời gian.
 static CancellationTokenSource AuditLimit() => new(TimeSpan.FromSeconds(5));
 
-static async Task AuditPasswordDenial(HttpContext ctx, int status)
+static async Task AuditDenial(HttpContext ctx, AuditedCommand command, int status, string code)
 {
-    // Tách ngữ cảnh để không ghi lại thay đổi đã hoàn tác từ giao dịch Identity.
+    // Tách ngữ cảnh để không ghi lại thay đổi đã hoàn tác từ giao dịch của lệnh.
     await using var scope = ctx.RequestServices.CreateAsyncScope();
     using var limit = AuditLimit();
-    await scope.ServiceProvider.GetRequiredService<IAudit>().Save("auth.password.denied", status,
-        ctx.TraceIdentifier, ctx.User.FindFirstValue("sub"), "Account", limit.Token);
+    await scope.ServiceProvider.GetRequiredService<IAudit>().Save(command.Action, status,
+        ctx.TraceIdentifier, ctx.User.FindFirstValue("sub"), command.Resource, limit.Token, command.Id,
+        command.IsPassword ? null : new AuditDetail(null, code, null));
     ctx.Items["denialSaved"] = true;
 }
 public partial class Program;

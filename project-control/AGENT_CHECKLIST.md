@@ -191,3 +191,15 @@ Giờ địa phương UTC+07. Các lượt kiểm tra trên không xét G5–G7.
 | QA | Kiểm thử nghiệp vụ và hồi quy | Hoàn tất lượt 11:41, [PASS](../evidence/BUG007/QA.md) |
 | QC | Truy vết và thử đột biến | Hoàn tất lượt 11:57, [PASS](../evidence/BUG007/QC.md), QC7-01 thành BUG-008 |
 | Security | Phân quyền, đăng xuất, tải | Hoàn tất lượt 11:56, [PASS](../evidence/BUG007/SECURITY.md) |
+
+## ELMS-010C.1 · AC-IAM-01/02, AC-010C-01…04 · 29/12/2026 +07
+
+| Vai trò | Phạm vi | Trạng thái |
+|---|---|---|
+| PM | Phạm vi, gate, tích hợp | G2 và G3 PASS 15:08 theo [M1](M1.md). G4 PASS 15:35. G5, G6, G7 PASS, chốt 09:24 ngày 30/12 |
+| Architect | Đặc tả chốt tại [thiết kế](../docs/24_IAM_ADMIN_DESIGN.md) và [API](../docs/07_API_SPEC.md) | Hoàn tất, đã bàn giao. Bị ngắt một lần do hết giới hạn sử dụng |
+| Dev API | Migration, quyền, endpoint | Xong lượt 1 lúc 15:29, .NET 56/56. Sửa BUG-009 lúc 21:47, 59/59. Bổ sung kiểm thử BUG-010 lúc 00:56 ngày 30/12, 71/71, [bằng chứng](../src/server/EVIDENCE.md) |
+| Dev UI | Màn hình quản trị, E2E | Xong lượt 1 lúc 15:24, Vitest 30/30, [bằng chứng](../src/web/EVIDENCE.md). E2E trên API thật do PM chạy 15:33, mã thoát 0 |
+| QA | AC, biên, vai trò, E2E, hồi quy | Hoàn tất 22:17, [PASS](../evidence/010C1/QA.md). E2E 18/18, .NET 59/59, Vitest 30/30 |
+| QC | Truy vết, tài liệu, thử đột biến | Lượt 1 [FAIL](../evidence/010C1/QC.md) 23:04. Lượt 2 [PASS](../evidence/010C1/QC_R2.md) 09:23 ngày 30/12, BUG-010 đóng |
+| Security | Tự nâng quyền, lộ dữ liệu, cạnh tranh | Lượt 1 [PASS](../evidence/010C1/SECURITY.md) 21:42, phát hiện BUG-009. Lượt 2 [PASS](../evidence/010C1/SECURITY_R2.md) 21:59, BUG-009 đóng |

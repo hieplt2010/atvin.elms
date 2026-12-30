@@ -2,11 +2,11 @@
 
 - Trạng thái chung: Đang thực hiện M1.
 - Giai đoạn hiện tại: Đã kiểm tra độ đầy đủ chức năng, đã lập [kế hoạch PM-09](COMPLETION_PLAN.md), đã duyệt [DEC-001–003](DECISION_LOG.md).
-- Mốc hiện tại: G1–G7 PASS cho 002A, 006A, 010A và 010B.1. 010B.1 đạt G5, G6, G7 ở lượt 2 ngày 29/12/2026. Chưa xét G8, G9 cho phần nào.
+- Mốc hiện tại: G1–G7 PASS cho 002A, 006A, 010A, 010B.1 và 010C.1 (30/12/2026). Chưa xét G8, G9 cho phần nào.
 - Chủ sản phẩm / người phê duyệt: Người giao việc theo DEC-001.
 - PM: Agent chính của phiên tiếp nhận (Claude Code), điều phối các vai trò bằng subagent độc lập.
 - Bàn giao: đã tiếp nhận ngày 28/12/2026. Xem [kết quả đối chiếu](TAKEOVER_AUDIT.md) và [bản bàn giao](HANDOFF.md).
-- Cập nhật lần cuối: 2026-12-29 khoảng 12:00 +07.
+- Cập nhật lần cuối: 2026-12-30 09:24 +07.
 
 ## Điều phối ngày 28/12/2026
 
@@ -16,11 +16,13 @@ PM là đầu mối duy nhất. Kiểm tra điều phối trong phiên PASS, 7/7
 
 | Nhóm | Phần việc |
 |---|---|
-| Đã đạt G7 | 002A, 006A, 010A, 010B.1 |
-| Lỗi còn mở | Không còn lỗi mức trung bình trở lên từ kiểm tra M1. BUG-008 và ISSUE-012 đến 017 mức thấp hoặc theo dõi, xem [ISSUES](ISSUES.md) |
-| Chưa có mã | 010B.2, 010C, 010D, 120A, ELMS-020 đến 130, 007 |
+| Đã đạt G7 | 002A, 006A, 010A, 010B.1, 010C.1 |
+| Lỗi còn mở | Không còn lỗi mức trung bình trở lên từ kiểm tra M1. BUG-008 và ISSUE-012 đến 023 mức thấp hoặc theo dõi, xem [ISSUES](ISSUES.md) |
+| Chưa có mã | 010B.2, 010D, 120A, ELMS-020 đến 130, 007 |
 
-Kiểm tra độc lập lượt 2 ngày 29/12: .NET 21/21, Angular 9/9, [Playwright 17/17](../evidence/010B1/E2E_R2.md), khởi động lại SQLite đạt. Mã nguồn trên [GitHub](https://github.com/hieplt2010/atvin.elms) nhánh main dừng ở commit b9e9ad3. Trên máy đã có commit a19929c, chưa đẩy lên.
+Kiểm tra độc lập 010C.1: .NET 71/71, Vitest 30/30, [Playwright 18/18](../evidence/010C1/QA.md).
+
+Kiểm tra độc lập 010B.1 lượt 2 ngày 29/12: .NET 21/21, Angular 9/9, [Playwright 17/17](../evidence/010B1/E2E_R2.md), khởi động lại SQLite đạt. Mã nguồn trên [GitHub](https://github.com/hieplt2010/atvin.elms) nhánh main, gồm cả 010C.1.
 
 ## Đợt hiện tại
 
@@ -73,8 +75,8 @@ Xem `RISKS.md` và `ISSUES.md`.
 - QA chưa tìm thấy dự án để build hoặc kiểm thử. Chưa có ca kiểm thử chức năng nào được chạy.
 
 ## Việc tiếp theo
-1. Đẩy commit lên GitHub khi chủ dự án đồng ý, nên chuyển kho sang riêng tư trước.
+1. ELMS-010C.1 đạt G7 ngày 30/12/2026, xem [M1](M1.md). Chủ dự án yêu cầu commit và đẩy lên GitHub ngày 30/12/2026.
 2. BUG-007 đã đóng ngày 29/12/2026, [QA](../evidence/BUG007/QA.md), [QC](../evidence/BUG007/QC.md) và [Security](../evidence/BUG007/SECURITY.md) PASS.
-3. Mở 010C.1 sau khi chủ dự án chốt thứ tự tại OPEN-03 trong [DECISION_LOG](DECISION_LOG.md).
+3. Tiếp theo là 010B.2, khóa quản trị và đặt lại mật khẩu, gồm ISSUE-021. Cần chủ dự án trả lời OPEN-06 trước khi chốt thiết kế.
 
 Theo dõi [đợt M1](M1.md) và [backlog](BACKLOG.md). Mỗi phần việc qua G1–G7 riêng, sau đó nghiệm thu nội bộ hoặc chuẩn bị G8 theo mức độ hoàn thiện.

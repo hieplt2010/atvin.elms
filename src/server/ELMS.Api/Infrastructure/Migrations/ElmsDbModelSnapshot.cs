@@ -27,6 +27,12 @@ namespace ELMS.Api.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangesJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("TEXT");
 
@@ -37,8 +43,14 @@ namespace ELMS.Api.Infrastructure.Migrations
                     b.Property<Guid?>("ResourceId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ResourceKey")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TraceId")
                         .IsRequired()
@@ -50,6 +62,12 @@ namespace ELMS.Api.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TraceId");
+
+                    b.HasIndex("Action", "OccurredAtUtc");
+
+                    b.HasIndex("UserId", "OccurredAtUtc");
+
+                    b.HasIndex("BranchId", "OccurredAtUtc", "Id");
 
                     b.ToTable("AuditLogs");
                 });
@@ -166,10 +184,16 @@ namespace ELMS.Api.Infrastructure.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid>("GrantsVersion")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ManagementBranchId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NormalizedEmail")
@@ -214,6 +238,8 @@ namespace ELMS.Api.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ManagementBranchId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -261,6 +287,74 @@ namespace ELMS.Api.Infrastructure.Migrations
                     b.ToTable("Assignments");
                 });
 
+            modelBuilder.Entity("Elms.Infrastructure.DelegablePermission", b =>
+                {
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PermissionKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RoleId", "PermissionKey");
+
+                    b.ToTable("DelegablePermissions");
+                });
+
+            modelBuilder.Entity("Elms.Infrastructure.MembershipScope", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.ToTable("MembershipScopes", t =>
+                        {
+                            t.HasCheckConstraint("CK_Scope", "Scope IN (1,2,3,4)");
+                        });
+                });
+
             modelBuilder.Entity("Elms.Infrastructure.Role", b =>
                 {
                     b.Property<string>("Id")
@@ -274,6 +368,10 @@ namespace ELMS.Api.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -420,6 +518,14 @@ namespace ELMS.Api.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Elms.Infrastructure.Account", b =>
+                {
+                    b.HasOne("Elms.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("ManagementBranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Elms.Infrastructure.Assignment", b =>
                 {
                     b.HasOne("Elms.Domain.Branch", null)
@@ -431,6 +537,24 @@ namespace ELMS.Api.Infrastructure.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", null)
                         .WithMany()
                         .HasForeignKey("UserId", "RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elms.Infrastructure.DelegablePermission", b =>
+                {
+                    b.HasOne("Elms.Infrastructure.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elms.Infrastructure.MembershipScope", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", null)
+                        .WithOne()
+                        .HasForeignKey("Elms.Infrastructure.MembershipScope", "UserId", "RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

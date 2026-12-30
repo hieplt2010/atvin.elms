@@ -5,11 +5,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { api, Session } from './session';
 
-const policy = 'Dùng từ 6 đến 1.024 ký tự, có chữ hoa A–Z, chữ thường a–z, số 0–9 và ký tự đặc biệt.';
+export const policy = 'Dùng từ 6 đến 1.024 ký tự, có chữ hoa A–Z, chữ thường a–z, số 0–9 và ký tự đặc biệt.';
 const mismatch = 'Xác nhận không khớp với mật khẩu mới.';
 const unchanged = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
 const required = 'Vui lòng nhập đủ ba trường.';
-const tooLong = 'Mỗi trường tối đa 1.024 ký tự.';
+export const tooLong = 'Mỗi trường tối đa 1.024 ký tự.';
 const messages = new Map([
   ['password_policy', policy], ['password_mismatch', mismatch], ['password_unchanged', unchanged],
   ['password_invalid', 'Mật khẩu hiện tại không đúng.'], ['password_required', required],

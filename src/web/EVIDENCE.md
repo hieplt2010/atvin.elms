@@ -79,3 +79,32 @@ Ngày 29/12/2026, UTC+07, cùng môi trường và thư mục src/web.
 | 09:50:07–09:51:52 | `powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Test` từ gốc dự án | 0 | LOCALAPPDATA trỏ vào thư mục tạm. Playwright hoàn tất, mã 0 |
 
 Hai ca mới kiểm tra không còn maxlength, báo lỗi và không gửi khi từng trường vượt 1.024 ký tự, gửi được đúng 1.024, và thông báo riêng cho 409 kèm kết thúc phiên. Ca chạy trên jsdom, chưa có ca dán bằng trình duyệt thật.
+
+## ELMS-010C.1 · Màn hình quản trị
+
+Ngày 29/12/2026, UTC+07, cùng môi trường và thư mục src/web, Node 22.13.0. TEMP và TMP trỏ vào thư mục thử riêng trên ổ D. Theo mục 3A của [thiết kế](../../docs/24_IAM_ADMIN_DESIGN.md). Đây là kết quả của Dev UI, không thay thế QA, QC hay Security.
+
+| Giờ | Lệnh | Mã thoát | Kết quả |
+|---|---|---|---|
+| 15:24:15–15:24:19 | `npm run lint` | 0 | Không có lỗi kiểu |
+| 15:24:19–15:24:24 | `npm run build` | 0 | Bản production, Initial total 359.95 kB, Estimated transfer size 90.94 kB, không có cảnh báo |
+| 15:24:24–15:24:33 | `npm test` | 0 | Test Files 4 passed (4), Tests 30 passed (30). Gồm 9 ca cũ giữ nguyên và 21 ca mới |
+| 15:24:33–15:24:34 | `node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target es2022 --module preserve e2e/admin.spec.ts` | 0 | Không có lỗi kiểu |
+| 15:24:34–15:24:35 | `node node_modules/@playwright/test/cli.js test --list` | 0 | Total: 18 tests in 4 files |
+
+Giờ bắt đầu của lệnh lint là ước lượng, các mốc khác lấy từ lượt chạy.
+
+**E2E trên API thật: chưa chạy tại lượt bàn giao này của Dev UI.** Bổ sung sau bàn giao: PM chạy `scripts/Start-Demo.ps1 -Test` lúc 15:32–15:33, mã thoát 0. QA chạy lại 22:01–22:03, 18/18, xem [từng ca](../../evidence/010C1/QA.md).
+
+**Tập dượt với API giả, không phải bằng chứng tích hợp.** 15:24:36–15:24:58, Playwright chạy admin, branches và matrix trên bản build production với một máy chủ giả trong bộ nhớ do Dev UI viết theo mục 3A.4, đặt ngoài dự án. Mã thoát 0, 17 ca đạt. Lượt này chỉ cho thấy bộ chọn, luồng màn hình và bố cục hoạt động. Quyền, giao dịch, nhật ký và SQLite chưa được kiểm. Năm màn hình danh sách người dùng, tạo người dùng, vai trò, ma trận và cấp vai trò không tràn ngang ở 390 px và 1.200 px. Màn hình sửa tên chi nhánh được đo ở 390 px. Chi tiết người dùng chưa đo riêng.
+
+| AC | Ca Vitest | Ca E2E chờ chạy trên API thật |
+|---|---|---|
+| AC-IAM-01 | Menu theo quyền, lọc và thử lại, 403 và 404 xóa dữ liệu, đổi phiên | Danh sách theo phạm vi A, từ chối trang vai trò |
+| AC-IAM-02 | 409 giữ lựa chọn và khóa lưu, mất mạng khi lưu | R1 bằng hai ngữ cảnh trình duyệt |
+| AC-010C-01 | Tạo người dùng, xóa mật khẩu sau khi gửi, trùng tên, tạo vai trò, trùng mã | Tạo, tìm, chi tiết, đổi tên hiển thị, trùng mã khác hoa thường. Liên kết hồ sơ chuyển 010D.1 |
+| AC-010C-02 | TC-010C-02c gồm 5 ca xem trước, cấp vai trò, ma trận, sửa tên chi nhánh không cần quyền xem | Đọc A sửa B, thêm rồi bỏ đọc B, gỡ vai trò đọc cuối trên phiên cũ |
+| AC-010C-03 | Bắt buộc chọn phạm vi, dòng thiếu phạm vi, chỉ đọc và quyền bị ẩn, vai trò đang giữ | Quản trị chi nhánh A bị giới hạn |
+| AC-010C-04 | Không thuộc giao diện | Không thuộc giao diện, kiểm ở bộ thử API |
+
+Ca thử đã phát hiện và Dev UI đã sửa hai lỗi trước khi bàn giao: hai biểu mẫu sửa tên vai trò và chi nhánh thiếu nhóm điều khiển nên trình duyệt sẽ gửi biểu mẫu theo cách mặc định, và bộ chặn rời trang đọc màn hình đã bị hủy khi phiên kết thúc. Lỗi thứ hai cũng có thể gặp ở màn hình đổi mật khẩu nên đã đổi thứ tự kiểm tra tại đó.

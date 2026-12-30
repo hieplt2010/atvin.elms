@@ -5,6 +5,8 @@
 .EXAMPLE
     powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1
 .EXAMPLE
+    powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Admin
+.EXAMPLE
     powershell.exe -NoProfile -File .\scripts\Start-Demo.ps1 -Test
 .DESCRIPTION
     Nhập mật khẩu thử riêng hoặc đặt ELMS_DEMO_PASSWORD cho phiên hiện tại.
@@ -12,10 +14,12 @@
     Khuyến nghị dùng từ 12 ký tự. API đăng nhập nhận tối đa 1024 ký tự.
     Mỗi lượt giữ lại một DB riêng trong LocalAppData. Không dùng dữ liệu thật.
     -Test tự sinh mật khẩu, chạy Playwright, dừng cả hai dịch vụ khi kết thúc.
+    -Admin tạo thêm hai tài khoản quản trị thử demo.admin (toàn hệ thống) và demo.admin.a (chi nhánh DEMO-A),
+    dùng chung mật khẩu demo. -Test luôn bật sẵn hai tài khoản này.
     -Restore cài lại đúng gói web từ tệp khóa nếu cần sửa node_modules.
 #>
 [CmdletBinding()]
-param([switch]$Test, [switch]$Restore)
+param([switch]$Test, [switch]$Restore, [switch]$Admin)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -167,6 +171,7 @@ try {
         DOTNET_ENVIRONMENT = 'Development'
         ASPNETCORE_ENVIRONMENT = 'Development'
         ELMS_SEED_DEMO = 'true'
+        ELMS_SEED_ADMIN_DEMO = $(if ($Admin -or $Test) { 'true' } else { 'false' })
         ELMS_DB_PATH = (Join-Path $data 'demo.db')
         ELMS_JWT_KEY = (New-DemoRandomValue)
         ELMS_DEMO_PASSWORD = $password
@@ -191,6 +196,7 @@ try {
     } else {
         $password = $null
         Write-Host "Mở $uiUrl/ và đăng nhập bằng demo.global hoặc demo.a."
+        if ($Admin) { Write-Host 'Tài khoản quản trị thử: demo.admin (toàn hệ thống), demo.admin.a (chi nhánh DEMO-A).' }
         [void](Read-Host 'Nhấn Enter để dừng API và giao diện')
     }
 } finally {

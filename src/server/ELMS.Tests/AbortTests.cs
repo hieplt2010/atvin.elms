@@ -19,19 +19,7 @@ public sealed class AbortTests : IDisposable
     private ApiFactory App() => new(trial, configure: services => services.AddHttpContextAccessor()
         .AddSingleton<ILoggerProvider>(probe).ConfigureDbContext<ElmsDb>(o => o.AddInterceptors(probe)));
 
-    private async Task Abort(string sql, Func<CancellationToken, Task<HttpResponseMessage>> send)
-    {
-        using var client = new CancellationTokenSource();
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        probe.Once(sql, http =>
-        {
-            http.Response.OnCompleted(() => { done.TrySetResult(); return Task.CompletedTask; });
-            client.Cancel();
-            Assert.True(http.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)));
-        });
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send(client.Token));
-        await done.Task.WaitAsync(TimeSpan.FromSeconds(20));
-    }
+    private Task Abort(string sql, Func<CancellationToken, Task<HttpResponseMessage>> send) => probe.Abort(sql, send);
 
     [Theory]
     [InlineData("customer", false, "AspNetUserRoles", 403, "Branches")]
@@ -91,6 +79,20 @@ public sealed class SqlProbe(IHttpContextAccessor http) : DbCommandInterceptor, 
     public ConcurrentQueue<string> Canceled { get; } = [];
     public ConcurrentQueue<string> Errors { get; } = [];
     public void Once(string sql, Action<HttpContext> run) => next = (sql, run);
+
+    public async Task Abort<T>(string sql, Func<CancellationToken, Task<T>> send)
+    {
+        using var client = new CancellationTokenSource();
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Once(sql, http =>
+        {
+            http.Response.OnCompleted(() => { done.TrySetResult(); return Task.CompletedTask; });
+            client.Cancel();
+            Assert.True(http.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)));
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send(client.Token));
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(20));
+    }
 
     private void Before(DbCommand command)
     {

@@ -86,3 +86,30 @@ dd{margin:.4rem 0 1.3rem;font-weight:600}
  .bar .account{flex-basis:calc(100% - 120px)}
  .bar button{margin-left:auto}
 }
+.menu{padding:0;font-weight:600}
+.body{padding:1.6rem}
+.body ul,.detail ul{margin:.6rem 0 1rem;padding-left:1.3rem;line-height:1.7;overflow-wrap:anywhere}
+.sub{font-size:1.15rem;letter-spacing:0;margin-bottom:1rem}
+h3{font-size:1rem;margin:1rem 0 0}
+.links{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;margin:1rem 0}
+.hint{font-size:.88rem;line-height:1.5;color:#52635d;font-weight:400;margin:.5rem 0}
+.warn{padding:1rem;background:#fff7e0;color:#5c4303;border-radius:10px;margin:1rem 0}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1.2rem 0;min-width:0}
+legend{font-weight:600;padding:0 .4rem;max-width:100%;overflow-wrap:anywhere}
+.filters elms-branch-picker{grid-column:1/-1}
+.filters .picker{margin:0}
+.picker{display:grid;gap:.8rem}
+.find{display:flex;flex-wrap:wrap;gap:.8rem;align-items:end}
+.find label{flex:1 1 220px;min-width:0;margin:0}
+.detail>.find{margin-top:1.2rem}
+.grant>button{margin-top:.8rem}
+.checks{display:grid;gap:.2rem;max-height:300px;overflow:auto}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;flex-shrink:0;accent-color:var(--green)}
+.check{display:flex;align-items:center;gap:.7rem;min-height:44px;font-weight:400;overflow-wrap:anywhere;min-width:0}
+.credentials .check{display:flex}
+.stack{display:grid;gap:1rem;max-width:560px}
+.preview{border:1px solid var(--line);background:#f4f8f6;border-radius:12px;padding:1rem;margin:1.2rem 0}
+.actions{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;margin-top:1.2rem}
+.matrix{margin:1.2rem 0;table-layout:fixed}
+.matrix th:first-child{width:38%}
+@media(max-width:580px){.menu{order:1;flex-basis:100%}.matrix td,.matrix th{padding:.8rem .4rem}}

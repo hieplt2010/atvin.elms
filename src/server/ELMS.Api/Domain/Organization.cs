@@ -4,7 +4,7 @@ public sealed class Branch
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string Code { get; init; }
-    public required string Name { get; init; }
+    public required string Name { get; set; }
 }
 
 public sealed class Session
@@ -25,6 +25,10 @@ public sealed class AuditEntry
     public string? UserId { get; init; }
     public required string Resource { get; init; }
     public Guid? ResourceId { get; init; }
+    public string? ResourceKey { get; init; }
+    public Guid? BranchId { get; init; }
+    public string? Summary { get; init; }
+    public string? ChangesJson { get; init; }
 }
 
 public enum Scope { None, Global, Branch, Assigned, Customer }

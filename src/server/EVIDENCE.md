@@ -119,3 +119,131 @@ Các ca trong [AbortTests.cs](ELMS.Tests/AbortTests.cs) ngắt kết nối ngay 
 - Bug007AllowedListIsCanceledWithoutDenialOrError ngắt ở bước đếm và bước phân trang, truy vấn phải bị hủy, không có dòng nhật ký hay log Error.
 
 Đây là kiểm tra của Dev, chờ đánh giá độc lập.
+
+## ELMS-010C.1 · API quản trị người dùng, vai trò và quyền
+
+Ngày 29/12/2026 UTC+07, theo [tài liệu 24 mục 3A](../../docs/24_IAM_ADMIN_DESIGN.md), nền là commit 26957bf. TEMP và TMP đặt tại D:\CLAUDE\elms-verify\dev10c\tmp. Lần chốt chạy trong `src/server`.
+
+| Thời gian | Lệnh | Exit | Kết quả chính |
+|---|---|---|---|
+| 15:11:37 | `dotnet ef migrations add IamAdministration --project ELMS.Api --output-dir Infrastructure/Migrations --configuration Release --no-build` | 0 | Sau đó sửa tay theo 3A.7. |
+| 15:12:21–15:12:54 | `dotnet test ELMS.slnx -c Release --no-build` | 0 | Mốc bước 1, trước khi có lệnh ghi. Passed 28, Total 28. |
+| 15:27:39–15:27:40 | `dotnet restore ELMS.slnx --locked-mode` | 0 | All projects are up-to-date for restore. |
+| 15:27:40–15:27:45 | `dotnet build ELMS.slnx -c Release --no-restore -m:1 --no-incremental` | 0 | 0 cảnh báo, 0 lỗi. |
+| 15:27:45–15:27:49 | `dotnet build ELMS.slnx -c Debug --no-restore -m:1 --no-incremental` | 0 | 0 cảnh báo, 0 lỗi. |
+| 15:27:50–15:29:01 | `dotnet test ELMS.slnx -c Release --no-build` | 0 | Failed 0, Passed 56, Skipped 0, Total 56, Duration 1 m 2 s. Gồm 28 ca cũ và 28 ca mới. |
+| 15:29:01–15:29:09 | `dotnet ef migrations has-pending-model-changes --project ELMS.Api --configuration Release --no-build` | 0 | No changes. |
+| 15:29:09–15:29:13 | `dotnet ef migrations script TrackingFields IamAdministration --project ELMS.Api --configuration Release --no-build -o D:\CLAUDE\elms-verify\dev10c\iam2.sql` | 0 | 0 dòng có `ef_temp_` hoặc `PRAGMA foreign_keys`, một giao dịch. |
+
+Kiểm thử cũ chỉ đổi một kỳ vọng, số đường dẫn OpenAPI từ 6 thành 15. AbortTests chuyển hàm ngắt kết nối vào SqlProbe để dùng chung, nội dung kiểm tra không đổi.
+
+### Truy vết
+
+Các ca ở [AdminTests.cs](ELMS.Tests/AdminTests.cs) và [AdminWriteTests.cs](ELMS.Tests/AdminWriteTests.cs).
+
+| Ca đặc tả | Kiểm thử |
+|---|---|
+| TC-010C-01a, 01d | Tc01a01dUsersAndRolesSurviveRestartAndStartWithoutAccess |
+| TC-010C-01b | Tc01bUserValidationAndDuplicates, Tc01bRoleAndNameValidationAndDuplicates |
+| TC-010C-01c | Tc01cDirectoryIsScopedAndRegressionAccountsAreDenied |
+| TC-010C-02a, C01 | Tc02aGrantChainAppliesToExistingSession |
+| TC-010C-02b | Tc02bMatrixRoundTripTakesEffectImmediately |
+| TC-010C-03a, 04e | DB nâng cấp: Tc03a04eUpgradeFromTrackingFieldsKeepsDataAndScopeMatrix. DB mới: ScopeMatrixAndQueries (ca cũ) |
+| C02–C09, C11–C13, C15 | Tc03bBranchAdministratorCases |
+| C10, C13, C14, C17, C20, C21 | Tc03bGlobalAdministratorCases |
+| C16, C18, C19 | Tc03bDelegationAndLastAdministratorCases |
+| TC-010C-03c | Tc03cMissingScopeRowShapesAndLimits |
+| TC-010C-03d | Tc03dMissingAndOutOfScopeTargetsAreIdentical |
+| TC-010C-04a, 04d | Tc04a04dSuccessAuditNamesActorTargetScopeAndChanges |
+| TC-010C-04b | Tc04bAbortedCommandsStillDecideAndAudit. Đúng một dòng cho mỗi lần từ chối còn được AdminLab.Deny kiểm tra ở mọi ca |
+| TC-010C-04c | Tc04cFailedSuccessAuditRollsBackEverything |
+| R1, R2, R3, R7 | InterleavedWriteMakesFirstCommandConflict |
+| R4, R5, R6 | AuthorityIsCheckedAgainInsideTransaction |
+| R8 | R8FailedLoginKeepsNewGrantsVersion |
+| 3A.2 hàm thuần | AssignableCoverageNeverExceedsDelegationOrGrantScope |
+| 3A.8 giới hạn tần suất | WritesShareOneRateLimitPerAccount |
+| 3A.9 | AdminSeedIsOptInAndNeverRestoresRevokedRights |
+
+AdminLab.Deny so toàn bộ các bảng, trừ nhật ký, trước và sau mỗi lệnh bị từ chối.
+
+### Thử đột biến
+
+15:24:02–15:27:29, `node mutate.js`, exit 0. Script sửa từng chỗ trên bản sao src/server ngoài dự án rồi chạy `dotnet test -c Release` với bộ lọc liên quan. Cả bảy đột biến đều làm kiểm thử đỏ.
+
+| Đột biến | Ca đỏ |
+|---|---|
+| Không kiểm lại quyền trong giao dịch | R4, R5 |
+| Không kiểm lại phiên trong giao dịch | R6 |
+| Bỏ cấu hình Ignore của GrantsVersion | R8 |
+| Bỏ quyền ủy nhiệm khỏi điều kiện cấp | Tc03bBranchAdministratorCases, AssignableCoverageNeverExceedsDelegationOrGrantScope |
+| Bỏ bước G5 | Tc03bBranchAdministratorCases |
+| Bỏ chốt quản trị gốc cuối cùng | Tc03bDelegationAndLastAdministratorCases |
+| Commit cả khi lệnh bị từ chối | Tc03bDelegationAndLastAdministratorCases |
+
+### Nâng cấp bản sao DB demo cũ
+
+15:26:54–15:27:27, `node --no-warnings upgrade.js`, exit 0. Sao chép 7 DB trong %LOCALAPPDATA%\ELMS\Demo rồi chạy API Release thật tại 127.0.0.1:5093. Lần chạy đầu lúc 15:23:40 exit 1 do script chờ 401 qua HTTP trong Production, môi trường bắt buộc HTTPS. Đổi script sang Development, không sửa sản phẩm.
+
+- Sáu DB từ 2 lên 3 migration, một DB từ 1 lên 3. Cả bảy có 8 tài khoản, MembershipScopes 9/9, foreign_key_check rỗng, integrity_check ok, DisplayName bằng Name.
+- Số dòng Users, Roles, UserRoles, RoleClaims, Assignments, Sessions, Branches không đổi. AuditLogs tăng đúng 1 do lượt gọi 401 dùng để chờ API sẵn sàng.
+- Bật ELMS_SEED_ADMIN_DEMO trên bản đã nâng cấp: demo.admin đăng nhập 200, GET /users đếm 10, access có 11 khóa.
+- SHA-256 của các tệp DB gốc trước và sau giống nhau.
+- Sáu dòng ma trận tài liệu 22 không chạy trên 7 bản sao này vì không có mật khẩu cũ. Phần đó được chứng minh bằng DB dựng ở mức TrackingFields trong kiểm thử.
+
+### Chưa xác minh
+
+- Start-Demo.ps1 mới được kiểm tra cú pháp bằng PowerShell 5.1 (0 lỗi) và BOM. Chưa chạy -Admin hoặc -Test vì cổng 5080 và 45271 dành cho bước ghép nối.
+- Chưa chạy giao diện hoặc E2E trên API này. Chưa đo tải.
+- Lượt bị 429 rồi ngắt sớm có thể thiếu nhật ký như BUG-008, lát này không sửa.
+- Liên kết hồ sơ nhân viên chuyển sang 010D.1 theo 3A.5.
+
+Đây là kiểm tra của Dev, chờ đánh giá độc lập.
+
+## ELMS-010C.1 · Sửa BUG-009
+
+Ngày 29/12/2026 UTC+07, AC-010C-03, chạy từ thư mục gốc dự án. Chốt quản trị gốc cuối cùng nay áp dụng cho cả tập gốc không xét khóa tạm, theo tài liệu 24 mục 3A.2. `RootLevel` thay `HasRoot`: 2 là còn gốc không bị khóa, 1 là chỉ còn gốc đang bị khóa, 0 là không còn. Lệnh làm giảm mức nhận 409 last_global_admin.
+
+| Thời gian | Lệnh | Exit | Kết quả chính |
+|---|---|---|---|
+| 21:44:36–21:45:00 | Mã cũ, `dotnet test src/server/ELMS.slnx -c Release --no-build --filter FullyQualifiedName~Bug009` | 1 | Failed 2, Passed 1. C18 và C19 đều nhận 204 thay vì 409. |
+| 21:46:32–21:46:36 | `dotnet build src/server/ELMS.slnx -c Release --no-restore -m:1` | 0 | 0 cảnh báo, 0 lỗi. |
+| 21:46:36–21:46:40 | `dotnet build src/server/ELMS.slnx -c Debug --no-restore -m:1` | 0 | 0 cảnh báo, 0 lỗi. |
+| 21:46:41–21:47:38 | `dotnet test src/server/ELMS.slnx -c Release --no-build` | 0 | Failed 0, Passed 59, Skipped 0, Total 59. |
+| 21:47:39–21:48:14 | Đột biến trên bản sao, chỉ xét tập không tính khóa, cùng bộ lọc Bug009 | 1 | Failed 1, Passed 2. Ca hai gốc nhận 204 thay vì 409. |
+
+- Bug009LockedOnlyRootIsStillProtected: khóa gốc duy nhất bằng 5 lần đăng nhập sai thật, rồi chạy C18 và C19. Có thêm một gốc Working = false để chứng minh tài khoản đó không được tính. DB không đổi, đúng một dòng nhật ký từ chối.
+- Bug009OnlyLockedRootOfTwoCanBeRemoved: gỡ gốc không bị khóa nhận 409, gỡ gốc đang bị khóa nhận 204. Ca này đạt cả trên mã cũ vì giữ quy tắc cũ, nên dùng đột biến ở trên để chứng minh nó phát hiện được lỗi.
+
+Đây là kiểm tra của Dev, chờ đánh giá độc lập.
+
+## ELMS-010C.1 · Bổ sung kiểm thử BUG-010
+
+Đêm 29 sang 30/12/2026 UTC+07, AC-010C-03, chạy từ thư mục gốc dự án. Chỉ thêm kiểm thử. Mã băm SHA-256 của các tệp .cs trong ELMS.Api trước và sau giống nhau. Ca mới ở [AdminRuleTests.cs](ELMS.Tests/AdminRuleTests.cs), WritesShareOneRateLimitPerAccount trong [AdminTests.cs](ELMS.Tests/AdminTests.cs) mở rộng từ một lên đủ sáu lệnh ghi. Mọi lệnh bị từ chối đều được so DB trước và sau.
+
+| Thời gian | Lệnh | Exit | Kết quả chính |
+|---|---|---|---|
+| 29/12 23:07:38 – 30/12 00:52:51 | `node mut10.js` | 0 | Cả 12 nhóm đột biến đều đỏ, bản không đột biến 13/13 đạt. Máy ngủ từ khoảng 23:10 đến 00:51 nên thời lượng không phản ánh tốc độ. |
+| 30/12 00:53:12–00:55:24 | `node mut10b.js` | 0 | Chạy lại nhóm 12 sau khi sửa ca giới hạn để lỗi chỉ đúng lệnh hỏng. Sáu đột biến đều đỏ, bản không đột biến 13/13 đạt. |
+| 30/12 00:55:29–00:55:32 | `dotnet build src/server/ELMS.slnx -c Release --no-restore -m:1` | 0 | 0 cảnh báo, 0 lỗi. |
+| 30/12 00:55:32–00:55:34 | `dotnet build src/server/ELMS.slnx -c Debug --no-restore -m:1` | 0 | 0 cảnh báo, 0 lỗi. |
+| 30/12 00:55:34–00:56:30 | `dotnet test src/server/ELMS.slnx -c Release --no-build` | 0 | Failed 0, Passed 71, Skipped 0, Total 71. |
+
+Đột biến chạy trên ba bản sao đồng thời, lọc `FullyQualifiedName~AdminRuleTests|FullyQualifiedName~WritesShareOneRateLimit`. Mỗi đột biến làm đỏ đúng một ca.
+
+| Đột biến | Ca đỏ | Mong đợi, thực nhận khi đột biến |
+|---|---|---|
+| 1. G5 bỏ ủy nhiệm | G5RevokingNeedsDelegationOfEveryKey | 403 target_exceeds_authority, nhận 204 |
+| 2. G5 bỏ grant.read thấy trọn vẹn | G5RevokingNeedsFullViewThroughGrantRead | 403 target_exceeds_authority, nhận 204 |
+| 3. P4 chỉ xét phạm vi Global | P4SelfRoleAppliesToBranchScope | 403 self_role, nhận 204 |
+| 4. P5 bỏ khóa ủy nhiệm của vai trò đích | P5CoversDelegableKeysOfTargetRole | 403 role_exceeds_authority, nhận 204 |
+| 5. P5 không đòi D Global | P5NeedsGlobalDelegation | 403 role_exceeds_authority, nhận 204 |
+| 6. IsRoot bỏ ủy nhiệm | RootNeedsDelegationNotOnlyExecution | 409 last_global_admin, nhận 204 |
+| 7. Đảo G5 và G6 | G5AuthorityIsDecidedBeforeG6Version | 403 target_exceeds_authority, nhận 409 version_conflict |
+| 8. Đảo P5 và P6 | P5AuthorityIsDecidedBeforeP6Version | 403 role_exceeds_authority, nhận 409 version_conflict |
+| 9. Áp hạn chế Global-only cho D | DelegationIgnoresGlobalOnlyScopeKind | Lệnh cấp phải 204 |
+| 10. hiddenGrants chỉ đếm số dòng | HiddenGrantsCoversBranchesInsideOneGrant | hiddenGrants phải là true |
+| 11a. Bỏ forbidden khi đọc grants | GrantViewerWithoutUpdateIsBlockedAsForbidden | editBlockedBy phải là forbidden |
+| 11b. Bỏ forbidden khi đọc ma trận | MatrixViewerWithoutUpdateIsBlockedAsForbidden | editBlockedBy phải là forbidden |
+| 12a–12f. Bỏ admin-write khỏi từng lệnh trong sáu lệnh ghi | WritesShareOneRateLimitPerAccount | 429 too_many_attempts, nhận 400. Thông báo nêu đúng lệnh hỏng |
+
+Đây là kiểm tra của Dev, chờ đánh giá độc lập.

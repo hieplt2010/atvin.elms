@@ -43,5 +43,8 @@ public interface ISessions
 
 public interface IAudit
 {
-    Task Save(string action, int status, string traceId, string? userId, string resource, CancellationToken ct, Guid? id = null);
+    Task Save(string action, int status, string traceId, string? userId, string resource, CancellationToken ct, Guid? id = null,
+        AuditDetail? detail = null);
 }
+
+public record AuditDetail(Guid? BranchId, string? Summary, string? ChangesJson);

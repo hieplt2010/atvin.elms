@@ -30,16 +30,19 @@
             }
           </tbody>
         </table>
-        <nav aria-label="Phân trang">
-          <span>{{data.totalCount}} chi nhánh</span>
-          <button [disabled]="data.page <= 1" (click)="page(data.page - 1)">Trước</button>
-          <span>{{data.page}} / {{data.totalPages}}</span>
-          <button [disabled]="data.page >= data.totalPages" (click)="page(data.page + 1)">Sau</button>
-        </nav>
+        <elms-pager [data]="data" unit="chi nhánh" (go)="page($event)"/>
       } @else { <p class="empty">Không có chi nhánh phù hợp.</p> }
-    } @else if(result().error) {
-      <div class="empty"><p role="alert">{{result().error}}</p>
-      @if(result().retry){<button (click)="retry()">Thử lại</button>}</div>
-    } @else { <p class="empty">Đang tải chi nhánh…</p> }
+    }
+    <elms-state [result]="result()" what="chi nhánh" (retry)="retry()"/>
   </div>
 </section>
+@if(editOnly().length) {
+  <section class="tile body">
+    <h2 class="sub">Chi nhánh bạn được sửa tên nhưng không được xem</h2>
+    <ul>
+      @for(id of editOnly(); track id) {
+        <li><a [routerLink]="['/branches', id, 'rename']">Sửa tên chi nhánh {{id}}</a></li>
+      }
+    </ul>
+  </section>
+}

@@ -9,8 +9,11 @@ public sealed class BranchReader(ElmsDb db) : IBranchReader
     public async Task<Grant[]> ReadRoles(string userId, CancellationToken ct) =>
         await (from membership in db.UserRoles
                join role in db.Roles on membership.RoleId equals role.Id
+               join granted in db.MembershipScopes on new { membership.UserId, membership.RoleId }
+                   equals new { granted.UserId, granted.RoleId } into scopes
+               from scope in scopes.DefaultIfEmpty()
                where membership.UserId == userId
-               select new Grant(role.Id, role.Name!, role.Scope, db.RoleClaims.Any(c =>
+               select new Grant(role.Id, role.Name!, scope == null ? Scope.None : scope.Scope, db.RoleClaims.Any(c =>
                    c.RoleId == role.Id && c.ClaimType == "permission" && c.ClaimValue == Access.Permission)))
             .ToArrayAsync(ct);
 
@@ -25,12 +28,12 @@ public sealed class BranchReader(ElmsDb db) : IBranchReader
         _ => db.Branches.Where(b => false)
     };
 
-    public async Task<Profile> Me(string userId, Grant[] grants, Access access, CancellationToken ct)
+    public async Task<Profile> Me(string userId, Grant[] grants, Access access, AccessItem[] items, CancellationToken ct)
     {
         var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.UserName!).SingleAsync(ct);
         return new(userId, userName, grants.Select(g => g.RoleName).ToArray(),
             access.CanRead ? [Access.Permission] : [], access.Scope.ToString(),
-            await Allowed(access).OrderBy(b => b.Code).Select(b => b.Id).ToArrayAsync(ct));
+            await Allowed(access).OrderBy(b => b.Code).Select(b => b.Id).ToArrayAsync(ct), items);
     }
 
     public async Task<BranchPage> List(Access access, BranchQuery query, CancellationToken ct)

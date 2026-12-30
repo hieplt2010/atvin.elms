@@ -150,7 +150,7 @@ public sealed class ApiTests : IDisposable
         await using var app = new ApiFactory(trial);
         using var client = await app.SignIn("global");
         var openApi = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
-        Assert.Equal(6, openApi.GetProperty("paths").EnumerateObject().Count());
+        Assert.Equal(15, openApi.GetProperty("paths").EnumerateObject().Count());
         Assert.True(openApi.GetProperty("paths").TryGetProperty("/api/v1/auth/change-password", out _));
         await Check(await client.PostAsJsonAsync("auth/login", new
             { userName = "demo.global", password = trial.Password, scope = "Global" }), 400);

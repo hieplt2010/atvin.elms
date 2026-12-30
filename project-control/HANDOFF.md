@@ -43,7 +43,7 @@ Không có migration hoặc thư viện mới. Yêu cầu tại [tài liệu 23]
 ## 4. Chưa bắt đầu
 
 - G5, G6, G7 của 010B.1. Thư mục evidence chưa có tệp nào nhắc tới 010B.
-- 010B.2, 010C, 010D, 120A đã có yêu cầu và thiết kế, chưa có mã.
+- 010B.2, 010C, 010D, 120A đã có yêu cầu và thiết kế, chưa có mã tại thời điểm bàn giao 28/12/2026. Trạng thái hiện hành của 010C.1 tại [M1](M1.md).
 - ELMS-020 đến 130 và ELMS-007. F01 và F14 mới có một phần, 14 phân hệ chưa có mã. E2E 0/11 kịch bản được nghiệm thu trọn vẹn.
 - G8 và G9 chưa xét cho phần sản phẩm nào.
 

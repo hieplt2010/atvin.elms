@@ -16,12 +16,33 @@
 - `POST /auth/refresh` (nếu dùng refresh token)
 - `POST /auth/logout`
 - `POST /auth/change-password` (tự đổi mật khẩu, mã lỗi và giới hạn tại [tài liệu 24 mục 2](24_IAM_ADMIN_DESIGN.md))
-- `GET /users/me`
+- `GET /users/me` (thêm trường `access` theo từng hành động, giữ nguyên các trường cũ)
 
 ### Organization
 - `GET/POST /branches`
 - `GET/POST /employees`
-- `GET /roles`, `POST /users/{id}/roles`
+
+### Quản trị người dùng và quyền · ELMS-010C.1
+Trường, mã lỗi, thứ tự kiểm tra và JSON mẫu tại [tài liệu 24 mục 3A](24_IAM_ADMIN_DESIGN.md). Đã triển khai ở 010C.1, trạng thái kiểm tra tại [M1](../project-control/M1.md).
+
+| Endpoint | Quyền | Thành công |
+|---|---|---|
+| `GET /users`, `GET /users/{id}` | user.read | 200 |
+| `POST /users` | user.create | 201 |
+| `GET /users/{id}/roles` | grant.read | 200 |
+| `PUT /users/{id}/roles` (thay thế toàn bộ tập, kèm version) | grant.update và thẩm quyền ủy nhiệm | 204 |
+| `GET /roles`, `GET /roles/{id}` | role.read | 200 |
+| `POST /roles` | role.create | 201 |
+| `PUT /roles/{id}` (tên hiển thị, version) | role.update | 204 |
+| `GET /permissions` | permission.read hoặc grant.read | 200 |
+| `GET /roles/{id}/permissions` | permission.read | 200 |
+| `PUT /roles/{id}/permissions` (thay thế toàn bộ tập, version) | permission.update và thẩm quyền ủy nhiệm | 204 |
+| `GET /branches/{id}/edit-version` | branch.update | 200, chỉ có version |
+| `POST /branches/{id}/rename` (name, version) | branch.update | 204 |
+
+- Khóa role.* và permission.* chỉ có hiệu lực ở phạm vi Global.
+- Lỗi có `code`: 400 theo trường, 401 session_invalid, 403 forbidden hoặc mã thẩm quyền, 404 not_found cho đích không tồn tại và ngoài phạm vi, 409 version_conflict, user_name_taken, role_code_taken, last_global_admin, 429 too_many_attempts.
+- `PUT /users/{id}` (liên kết nhân viên) hoãn tới ELMS-010D.1.
 
 ### Customers / Sites
 - `GET/POST /customers`

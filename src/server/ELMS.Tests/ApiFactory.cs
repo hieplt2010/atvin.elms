@@ -21,13 +21,14 @@ public sealed class Trial : IDisposable
 }
 
 public sealed class ApiFactory(Trial trial, string environment = "Development", PasswordProbe? probe = null,
-    Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
+    Action<IServiceCollection>? configure = null, bool admin = false, bool demo = true) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
         builder.UseSetting("ELMS_DB_PATH", trial.FileName);
-        builder.UseSetting("ELMS_SEED_DEMO", "true");
+        builder.UseSetting("ELMS_SEED_DEMO", demo ? "true" : "false");
+        builder.UseSetting("ELMS_SEED_ADMIN_DEMO", admin ? "true" : "false");
         builder.UseSetting("ELMS_DEMO_PASSWORD", trial.Password);
         builder.UseSetting("ELMS_JWT_KEY", trial.Key);
         if (probe is not null) builder.ConfigureTestServices(services => services
